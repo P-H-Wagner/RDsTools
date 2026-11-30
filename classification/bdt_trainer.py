@@ -516,6 +516,9 @@ weight_wrong   = events_train_correct / events_train_wrong
 #assign non-zero weight (weight_wrong) to wrong class (target 0), otherwise 1.0 for correct class (target 1)
 X_train["weights"] = np.where(y_train == 0, weight_wrong, 1.0)
 
+
+folds = X["event"] % 5
+
 bdt_bins = [0.00, 0.4] + list(np.linspace(0.45, 0.6, 20).tolist()) + [0.65, 1.0]
 
 # use .train() rather than .fit() -> allows more complex handling
@@ -532,10 +535,10 @@ dtest  = xgb.DMatrix(X_test[features], label=y_test, weight=w_test)
 params = {
   "objective"  : "binary:logistic",
   "eval_metric": "logloss",
-  #"max_depth"  : 3, 
-  "max_depth"  : 4, 
-  #"eta"        : 0.001,
-  "eta"        : 0.05,
+  "max_depth"  : 3, 
+  #"max_depth"  : 4, 
+  "eta"        : 0.001,
+  #"eta"        : 0.05,
   "tree_method": "gpu_hist",
   #"tree_method": "hist",
 }
