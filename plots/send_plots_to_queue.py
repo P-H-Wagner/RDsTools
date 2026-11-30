@@ -137,14 +137,12 @@ lambda_k2_wrong     = f"fabs(pKPi_m_k2_wrong - 2.28646)"
 
 
 #optional arguments
-#if args.cut and not pastNN : score_cut = f" && (bs_pt_lhcb_alt > 8) && (abs(cosPiK1) > 0.9) && (cosMuW_lhcb_alt < -0.2) && (bs_pt_lhcb_alt > 20) && (bs_mass_corr < 7) "  
 if args.cut and not pastNN : score_cut = f" " #&& (kk_m > 1.015) && (kk_m < 1.025)"  
 elif args.cut and pastNN   : score_cut = f" && (score5 < {args.cut}) " 
+#elif args.cut and pastNN : score_cut = f" && (bs_pt_lhcb_alt > 8) && (abs(cosPiK1) > 0.9) && (cosMuW_lhcb_alt < -0.2) && (bs_pt_lhcb_alt > 20) && (bs_mass_corr < 7) "  
 else                       : score_cut = ""
 
-score_cut += f"&& (({k2_mu_charge} < 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_mu_charge} < 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
-score_cut += f"&& (({k2_mu_charge} < 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_mu_charge} < 0) * ({lambda_k1_wrong} > {lambda_window})) "
-
+score_cut += f"&& (phiPi_m > 1.91) && (phiPi_m < 2.025)"
 
 if args.debug: debug = 1000000
 else         : debug = None
@@ -234,7 +232,7 @@ with open( toSave_plots + f"/info.txt", "a") as f:
 
 #data_selec = "&& ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8p5_3p5)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip4==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu10p5_3p5)||(mu12_ip6))"
 #data_selec = "&& ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip4==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu12_ip6))"
-#data_selec = " && ((mu7_ip4 == 1))"
+data_selec = " && ((mu7_ip4 == 1))"
 #data_selec = " && ((mu8_ip3 == 1))"
 #data_selec = " && ((mu8_ip5 == 1))"
 #data_selec = " && ((mu8p5_3p5 == 1))"
@@ -244,14 +242,14 @@ with open( toSave_plots + f"/info.txt", "a") as f:
 #data_selec = " && ((mu9_ip5 == 1))"
 #data_selec = " && ((mu9_ip6 == 1))"
 #data_selec = " && ((mu12_ip6 == 1))"
-data_selec = " "
+#data_selec = " "
 
 #mc_selec  = "&& ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8p5_3p5)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip4==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu10p5_3p5)||(mu12_ip6))"
 #mc_selec = "&& ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip4==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu12_ip6))"
 #mc_selec = "&& ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu12_ip6))"
 #mc_selec = " && ((mu7_ip4 != 1) && (mu9_ip6==1))"
 #mc_selec = " && (mu9_ip6 == 1) && (static_cast<int>(event) % 20 >= 10) "
-#mc_selec = " && ((mu7_ip4 == 1))"
+mc_selec = " && ((mu7_ip4 == 1))"
 #mc_selec = " && ((mu8_ip3 == 1))"
 #mc_selec = " && ((mu8_ip5 == 1))"
 #mc_selec = " && ((mu8p5_3p5 == 1))"
@@ -260,7 +258,7 @@ data_selec = " "
 #mc_selec = " && ((mu9_ip5 == 1))"
 #mc_selec = " && ((mu9_ip6 == 1))"
 #mc_selec  = " && ((mu12_ip6 == 1))"
-mc_selec   = " "
+#mc_selec   = " "
 
 # set the to be splitter variable and binning
 split   = "cosMuW_lhcb_alt"
@@ -276,216 +274,73 @@ binning = [[-99,99]]
 
 binning_str = []
 
-sr_string = " && ((m_shifted >= 1.94134) && (m_shifted <= 1.99534 ) )"
-sb_string = " && ((m_shifted < 1.94 ) || (m_shifted > 1.995  ) )"
+sr_string = " && ((phiPi_m >= 1.94134) && (phiPi_m <= 1.99534 ) )"
+sb_string = " && ((phiPi_m < 1.94 ) || (phiPi_m > 1.995  ) )"
 
 #used later
-mass_sb       = "    ((m_shifted <  1.92) || (m_shifted >  2.02))" 
-mass_sb_left  = "    (m_shifted <  1.92)" 
-mass_sb_right = "    (m_shifted >  2.02)" 
-mass_center = " && ((m_shifted >= 1.92) && (m_shifted <= 2.02))"
-mass_full   = " (m_shifted > 0) " #just need smth to avoid parsing errors of && && later
-
-####################
-# CMS WEEK BINNING #
-####################
-
-#m1 = " (  (phiPi_m <  1.95034) || ( phiPi_m > 1.98634 ))"
-#m2 = " ( ((phiPi_m >= 1.95034) && ( phiPi_m < 1.95934 )) || ((phiPi_m <= 1.98634) && ( phiPi_m > 1.9773399999999999 )) )"
-#m3 = " ( ((phiPi_m >= 1.95934) && ( phiPi_m < 1.96834 )) || ((phiPi_m <= 1.9773399999999999) && ( phiPi_m > 1.96834 )) )"
-#
-##mu7 ip4
-#binning_str.append( m1 + "&& (q2_coll > 0) && (q2_coll < 12)"     ); fitted_vars[0]  = "score1";
-#
-#binning_str.append( m2 + "&& (q2_coll > 0)   && (q2_coll < 6)"    ); fitted_vars[1]  = "score1";
-#binning_str.append( m2 + "&& (q2_coll > 6)   && (q2_coll < 7)"    ); fitted_vars[2]  = "score1";
-#binning_str.append( m2 + "&& (q2_coll > 7)   && (q2_coll < 8)"    ); fitted_vars[3]  = "score1";
-#binning_str.append( m2 + "&& (q2_coll > 8)   && (q2_coll < 8.5)"  ); fitted_vars[4]  = "score1";
-#binning_str.append( m2 + "&& (q2_coll > 8.5) && (q2_coll < 9)"    ); fitted_vars[5]  = "score1";
-#binning_str.append( m2 + "&& (q2_coll > 9)   && (q2_coll < 9.5)"  ); fitted_vars[6]  = "score1";
-#binning_str.append( m2 + "&& (q2_coll > 9.5) && (q2_coll < 10)"   ); fitted_vars[7]  = "score1";
-#binning_str.append( m2 + "&& (q2_coll > 10)  && (q2_coll < 12)"   ); fitted_vars[8]  = "score1";
-#
-#binning_str.append( m3 + "&& (q2_coll > 0)   && (q2_coll < 6)"    ); fitted_vars[9]   = "score1";
-#binning_str.append( m3 + "&& (q2_coll > 6)   && (q2_coll < 7)"    ); fitted_vars[10]  = "score1";
-#binning_str.append( m3 + "&& (q2_coll > 7)   && (q2_coll < 8)"    ); fitted_vars[11]  = "score1";
-#binning_str.append( m3 + "&& (q2_coll > 8)   && (q2_coll < 8.5)"  ); fitted_vars[12]  = "score1";
-#binning_str.append( m3 + "&& (q2_coll > 8.5) && (q2_coll < 9)"    ); fitted_vars[13]  = "score1";
-#binning_str.append( m3 + "&& (q2_coll > 9)   && (q2_coll < 9.5)"  ); fitted_vars[14]  = "score1";
-#binning_str.append( m3 + "&& (q2_coll > 9.5) && (q2_coll < 10)"   ); fitted_vars[15]  = "score1";
-#binning_str.append( m3 + "&& (q2_coll > 10)  && (q2_coll < 12)"   ); fitted_vars[16]  = "score1";
-
-# everything else
-#binning_str.append( m1 + "&& (q2_coll > 0) && (q2_coll < 12)"     + " && (mu_pt > 10)" ); fitted_vars[17]  = "score1";
-#
-#binning_str.append( m2 + "&& (q2_coll > 0)   && (q2_coll < 6)"    + " && (mu_pt > 10)" ); fitted_vars[18]  = "score1";
-#binning_str.append( m2 + "&& (q2_coll > 6)   && (q2_coll < 7)"    + " && (mu_pt > 10)" ); fitted_vars[19]  = "score1";
-#binning_str.append( m2 + "&& (q2_coll > 7)   && (q2_coll < 8)"    + " && (mu_pt > 10)" ); fitted_vars[20]  = "score1";
-#binning_str.append( m2 + "&& (q2_coll > 8)   && (q2_coll < 8.5)"  + " && (mu_pt > 10)" ); fitted_vars[21]  = "score1";
-#binning_str.append( m2 + "&& (q2_coll > 8.5) && (q2_coll < 9)"    + " && (mu_pt > 10)" ); fitted_vars[22]  = "score1";
-#binning_str.append( m2 + "&& (q2_coll > 9)   && (q2_coll < 9.5)"  + " && (mu_pt > 10)" ); fitted_vars[23]  = "score1";
-#binning_str.append( m2 + "&& (q2_coll > 9.5) && (q2_coll < 10)"   + " && (mu_pt > 10)" ); fitted_vars[24]  = "score1";
-#binning_str.append( m2 + "&& (q2_coll > 10)  && (q2_coll < 12)"   + " && (mu_pt > 10)" ); fitted_vars[25]  = "score1";
-#
-#binning_str.append( m3 + "&& (q2_coll > 0)   && (q2_coll < 6)"    + " && (mu_pt > 10)" ); fitted_vars[26]   = "score1";
-#binning_str.append( m3 + "&& (q2_coll > 6)   && (q2_coll < 7)"    + " && (mu_pt > 10)" ); fitted_vars[27]  = "score1";
-#binning_str.append( m3 + "&& (q2_coll > 7)   && (q2_coll < 8)"    + " && (mu_pt > 10)" ); fitted_vars[28]  = "score1";
-#binning_str.append( m3 + "&& (q2_coll > 8)   && (q2_coll < 8.5)"  + " && (mu_pt > 10)" ); fitted_vars[29]  = "score1";
-#binning_str.append( m3 + "&& (q2_coll > 8.5) && (q2_coll < 9)"    + " && (mu_pt > 10)" ); fitted_vars[30]  = "score1";
-#binning_str.append( m3 + "&& (q2_coll > 9)   && (q2_coll < 9.5)"  + " && (mu_pt > 10)" ); fitted_vars[31]  = "score1";
-#binning_str.append( m3 + "&& (q2_coll > 9.5) && (q2_coll < 10)"   + " && (mu_pt > 10)" ); fitted_vars[32]  = "score1";
-#binning_str.append( m3 + "&& (q2_coll > 10)  && (q2_coll < 12)"   + " && (mu_pt > 10)" ); fitted_vars[33]  = "score1";
-
-#######################
-
-######only used to the hammer sys yield change estimation for the mass
-#binning_str.append( mass_full                                                                                                        ); fitted_vars[0]  = "phiPi_m";
-#########comb control region
-#binning_str.append( mass_sb                                                                                                          ); fitted_vars[1]  = "phiPi_m";
-##
-###dsmu control region
-#binning_str.append("(score2 > 0.6)                                       "  + mass_center); fitted_vars[2]  = "q2_coll";
-##
-##ds*mu center region
-#binning_str.append("(score2 < 0.6) && (score3 > 0.4)                     "  + mass_center); fitted_vars[3]  = "q2_coll";
-##
-##hb control region
-#binning_str.append("(score2 < 0.6) && (score3 < 0.4) && (score4 > 0.35)                                              "  + mass_center); fitted_vars[4] = "score1";
-#
-###sr
-#binning_str.append("(score2 < 0.6) && (score3 < 0.4) && (score4 < 0.35)  && (q2_coll >= 0)   && (q2_coll < 6) "   + " && (m_shifted > 1.96) && (m_shifted < 1.976) "); fitted_vars[5]  = "score1";
-#binning_str.append("(score2 < 0.6) && (score3 < 0.4) && (score4 < 0.35)  && (q2_coll >= 6)   && (q2_coll < 7) "   + " && (m_shifted > 1.96) && (m_shifted < 1.976) "); fitted_vars[6]  = "score1";
-#binning_str.append("(score2 < 0.6) && (score3 < 0.4) && (score4 < 0.35)  && (q2_coll >= 7)   && (q2_coll < 8) "   + " && (m_shifted > 1.96) && (m_shifted < 1.976) "); fitted_vars[7]  = "score1";
-#binning_str.append("(score2 < 0.6) && (score3 < 0.4) && (score4 < 0.35)  && (q2_coll >= 8)   && (q2_coll < 9) " + " && (m_shifted > 1.96) && (m_shifted < 1.976) "); fitted_vars[8]  = "score1";
-#binning_str.append("(score2 < 0.6) && (score3 < 0.4) && (score4 < 0.35)  && (q2_coll >= 9) && (q2_coll < 10)"   + " && (m_shifted > 1.96) && (m_shifted < 1.976) "); fitted_vars[9] = "score1";
-#binning_str.append("(score2 < 0.6) && (score3 < 0.4) && (score4 < 0.35)  && (q2_coll >= 10)  && (q2_coll < 12)"   + " && (m_shifted > 1.96) && (m_shifted < 1.976) "); fitted_vars[10] = "score1";
-###
-#binning_str.append("(score2 < 0.6) && (score3 < 0.4) && (score4 < 0.35) && (q2_coll >= 0)  && (q2_coll < 6) "   + " && (((m_shifted > 1.92) && (m_shifted < 1.96)) || ((m_shifted > 1.976) && (m_shifted < 2.02))) "); fitted_vars[11] = "score1";
-#binning_str.append("(score2 < 0.6) && (score3 < 0.4) && (score4 < 0.35) && (q2_coll >= 6)  && (q2_coll < 7) "   + " && (((m_shifted > 1.92) && (m_shifted < 1.96)) || ((m_shifted > 1.976) && (m_shifted < 2.02))) "); fitted_vars[12] = "score1";
-#binning_str.append("(score2 < 0.6) && (score3 < 0.4) && (score4 < 0.35) && (q2_coll >= 7)  && (q2_coll < 8) "   + " && (((m_shifted > 1.92) && (m_shifted < 1.96)) || ((m_shifted > 1.976) && (m_shifted < 2.02))) "); fitted_vars[13] = "score1";
-#binning_str.append("(score2 < 0.6) && (score3 < 0.4) && (score4 < 0.35) && (q2_coll >= 8)  && (q2_coll < 9) " + " && (((m_shifted > 1.92) && (m_shifted < 1.96)) || ((m_shifted > 1.976) && (m_shifted < 2.02))) "); fitted_vars[14] = "score1";
-#binning_str.append("(score2 < 0.6) && (score3 < 0.4) && (score4 < 0.35) && (q2_coll >= 9)  && (q2_coll < 10)" + " && (((m_shifted > 1.92) && (m_shifted < 1.96)) || ((m_shifted > 1.976) && (m_shifted < 2.02))) "); fitted_vars[15] = "score1";
-#binning_str.append("(score2 < 0.6) && (score3 < 0.4) && (score4 < 0.35) && (q2_coll >= 10) && (q2_coll < 12)"   + " && (((m_shifted > 1.92) && (m_shifted < 1.96)) || ((m_shifted > 1.976) && (m_shifted < 2.02))) "); fitted_vars[16] = "score1";
-###
+mass_sb       = "    ((phiPi_m <  1.92) || (phiPi_m >  2.02))" 
+mass_sb_left  = "    (phiPi_m > 1.91) && (phiPi_m <  1.92)" 
+mass_sb_right = "    (phiPi_m >  2.02) && (phiPi_m < 2.025)" 
+mass_center = " && ((phiPi_m >= 1.92) && (phiPi_m <= 2.02))"
+mass_full   = " (phiPi_m > 0) " #just need smth to avoid parsing errors of && && later
 
 
-###############################################
-##
+################################################
 ## BINNING IN AN
+################################################
 #
 ### for hammer
 #binning_str.append( mass_full                                                                                                        ); fitted_vars[0]  = "phiPi_m";
 #
 ## comb control region
 #binning_str.append( mass_sb_left                                                                                                     ); fitted_vars[1]  = "phiPi_m";
-##binning_str.append( mass_sb_right                                                                                                    ); fitted_vars[2]  = "phiPi_m";
+#binning_str.append( mass_sb_right                                                                                                    ); fitted_vars[2]  = "phiPi_m";
 #
 ## comb control region
-#binning_str.append( "(class==2)" + mass_center ); fitted_vars[2]   ="q2_coll";
-#binning_str.append( "(class==3)" + mass_center ); fitted_vars[3]   ="q2_coll";
-#binning_str.append( "(class==4)" + mass_center ); fitted_vars[4]   ="q2_coll";
+#binning_str.append( "(class==2)" + mass_center ); fitted_vars[3]   ="score2";
+#binning_str.append( "(class==3)" + mass_center ); fitted_vars[4]   ="score3";
+#binning_str.append( "(class==4)" + mass_center ); fitted_vars[5]   ="score4";
 ##binning_str.append( "(class==5)" + mass_center ); fitted_vars[5]   ="q2_coll";
 #
 ##mass regions 
-#m1 = " &&   (m_shifted > 1.955) && (m_shifted < 1.98)"
-#m2 = " && (((m_shifted > 1.94)  && (m_shifted < 1.955)) || ((m_shifted > 1.98) && (m_shifted < 2.0 ))) "
-#m3 = " && (((m_shifted > 1.92)  && (m_shifted < 1.94))  || ((m_shifted > 2.0)  && (m_shifted < 2.02))) "
-#m3_left  = " && ((m_shifted > 1.92)  && (m_shifted < 1.94)) "
-#m3_right = " && ((m_shifted > 2.0)  && (m_shifted < 2.02)) "
+#m1 = " &&   (phiPi_m > 1.955) && (phiPi_m < 1.98)"
+#m2 = " && (((phiPi_m > 1.94)  && (phiPi_m < 1.955)) || ((phiPi_m > 1.98) && (phiPi_m < 2.0 ))) "
+#m3 = " && (((phiPi_m > 1.92)  && (phiPi_m < 1.94))  || ((phiPi_m > 2.0)  && (phiPi_m < 2.02))) "
+#m3_left  = " && ((phiPi_m > 1.92)  && (phiPi_m < 1.94)) "
+#m3_right = " && ((phiPi_m > 2.0)  && (phiPi_m < 2.02)) "
 #
 ##tau
-#binning_str.append( "(class==0)" + m1 + "&& (q2_coll_corr >= 0)   && (q2_coll_corr < 8)  " + mass_center ); fitted_vars[5]   ="score0";
-#binning_str.append( "(class==0)" + m1 + "&& (q2_coll_corr >= 8)   && (q2_coll_corr < 10) " + mass_center ); fitted_vars[6]   ="score0";
-#binning_str.append( "(class==0)" + m1 + "&& (q2_coll_corr >= 10)  && (q2_coll_corr < 12) " + mass_center ); fitted_vars[7]   ="score0";
+#binning_str.append( "(class==0)" + m1 + "&& (q2_coll >= 0)   && (q2_coll < 8)  " + mass_center ); fitted_vars[6]   ="score0";
+#binning_str.append( "(class==0)" + m1 + "&& (q2_coll >= 8)   && (q2_coll < 10) " + mass_center ); fitted_vars[7]   ="score0";
+#binning_str.append( "(class==0)" + m1 + "&& (q2_coll >= 10)  && (q2_coll < 12) " + mass_center ); fitted_vars[8]   ="score0";
 #
-#binning_str.append( "(class==0)" + m2 + "&& (q2_coll_corr >= 0)   && (q2_coll_corr < 8) " + mass_center ); fitted_vars[8]    ="score0";
-#binning_str.append( "(class==0)" + m2 + "&& (q2_coll_corr >= 8)   && (q2_coll_corr < 12)" + mass_center ); fitted_vars[9]    ="score0";
-##binning_str.append( "(class==0)" + m2 + "&& (q2_coll_corr >= 10)  && (q2_coll_corr < 12)" + mass_center ); fitted_vars[10]   ="score0";
+#binning_str.append( "(class==0)" + m2 + "&& (q2_coll >= 0)   && (q2_coll < 8) " + mass_center ); fitted_vars[9]    ="score0";
+#binning_str.append( "(class==0)" + m2 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[10]    ="score0";
+##binning_str.append( "(class==0)" + m2 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[10]   ="score0";
 #
-##binning_str.append( "(class==0)" + m3 + "&& (q2_coll_corr >= 0)   && (q2_coll_corr < 12) " + mass_center ); fitted_vars[11]   ="score0";
-#binning_str.append( "(class==0)" + m3_left  + "&& (q2_coll_corr >= 0)   && (q2_coll_corr < 12) " + mass_center ); fitted_vars[10]   ="score0";
-##binning_str.append( "(class==0)" + m3_right + "&& (q2_coll_corr >= 0)   && (q2_coll_corr < 12) " + mass_center ); fitted_vars[12]   ="score0";
-##binning_str.append( "(class==0)" + m3 + "&& (q2_coll_corr >= 8)   && (q2_coll_corr < 12)" + mass_center ); fitted_vars[12]   ="score0";
-##binning_str.append( "(class==0)" + m3 + "&& (q2_coll_corr >= 10)  && (q2_coll_corr < 12)" + mass_center ); fitted_vars[13]   ="score0";
+##binning_str.append( "(class==0)" + m3 + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[11]   ="score0";
+#binning_str.append( "(class==0)" + m3_left  + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[11]   ="score0";
+##binning_str.append( "(class==0)" + m3_right + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[12]   ="score0";
+##binning_str.append( "(class==0)" + m3 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[12]   ="score0";
+##binning_str.append( "(class==0)" + m3 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[13]   ="score0";
 #
 #
 ##tau star
-#binning_str.append( "(class==1)" + m1 + "&& (q2_coll_corr >= 0)   && (q2_coll_corr < 8) " + mass_center ); fitted_vars[11]   = "score1";
-#binning_str.append( "(class==1)" + m1 + "&& (q2_coll_corr >= 8)   && (q2_coll_corr < 10)" + mass_center ); fitted_vars[12]   = "score1" ;# "score1";
-#binning_str.append( "(class==1)" + m1 + "&& (q2_coll_corr >= 10)  && (q2_coll_corr < 12)" + mass_center ); fitted_vars[13]   = "score1" ;# "score1";
+#binning_str.append( "(class==1)" + m1 + "&& (q2_coll >= 0)   && (q2_coll < 8) " + mass_center ); fitted_vars[12]   = "score1";
+#binning_str.append( "(class==1)" + m1 + "&& (q2_coll >= 8)   && (q2_coll < 10)" + mass_center ); fitted_vars[13]   = "score1" ;# "score1";
+#binning_str.append( "(class==1)" + m1 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[14]   = "score1" ;# "score1";
 #
-#binning_str.append( "(class==1)" + m2 + "&& (q2_coll_corr >= 0)   && (q2_coll_corr < 8) " + mass_center ); fitted_vars[14]   = "score1" ;# "score1";
-#binning_str.append( "(class==1)" + m2 + "&& (q2_coll_corr >= 8)   && (q2_coll_corr < 12)" + mass_center ); fitted_vars[15]   = "score1" ;# "score1";
-##binning_str.append( "(class==1)" + m2 + "&& (q2_coll_corr >= 10)  && (q2_coll_corr < 12)" + mass_center ); fitted_vars[19]   = "score1" ;# "score1";
+#binning_str.append( "(class==1)" + m2 + "&& (q2_coll >= 0)   && (q2_coll < 8) " + mass_center ); fitted_vars[15]   = "score1" ;# "score1";
+#binning_str.append( "(class==1)" + m2 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[16]   = "score1" ;# "score1";
+##binning_str.append( "(class==1)" + m2 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[19]   = "score1" ;# "score1";
 #
-##binning_str.append( "(class==1)" + m3 + "&& (q2_coll_corr >= 0)   && (q2_coll_corr < 12) " + mass_center ); fitted_vars[17]   = "score1" ;# "score1";
-#binning_str.append( "(class==1)" + m3_left  + "&& (q2_coll_corr >= 0)   && (q2_coll_corr < 12) " + mass_center ); fitted_vars[16]   = "score1" ;# "score1";
-##binning_str.append( "(class==1)" + m3_right + "&& (q2_coll_corr >= 0)   && (q2_coll_corr < 12) " + mass_center ); fitted_vars[19]   = "score1" ;# "score1";
-##binning_str.append( "(class==1)" + m3 + "&& (q2_coll_corr >= 8)   && (q2_coll_corr < 12)" + mass_center ); fitted_vars[19]   = "score1" ;# "score1";
-##binning_str.append( "(class==1)" + m3 + "&& (q2_coll_corr >= 10)  && (q2_coll_corr < 12)" + mass_center ); fitted_vars[22]   = "score1" ;# "score1";
+##binning_str.append( "(class==1)" + m3 + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[17]   = "score1" ;# "score1";
+#binning_str.append( "(class==1)" + m3_left  + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[17]   = "score1" ;# "score1";
+##binning_str.append( "(class==1)" + m3_right + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[19]   = "score1" ;# "score1";
+##binning_str.append( "(class==1)" + m3 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[19]   = "score1" ;# "score1";
+##binning_str.append( "(class==1)" + m3 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[22]   = "score1" ;# "score1";
+################################################
 
-##
-## ANOHTER IDEA
-#
-##KKpi mass regions 
-#m1 = " && (m_shifted > 1.96) && (m_shifted < 1.976)"
-#m2 = " && (((m_shifted > 1.92) && (m_shifted < 1.96)) || ((m_shifted > 1.976) && (m_shifted < 2.02))) "
-#
-##KKpi gamma mass regions
-#m3 = " && (dsPhoton_m > 2.08) && (dsPhoton_m < 2.13)"
-#m4 = " && ((dsPhoton_m < 2.08) || (dsPhoton_m > 2.13)) "
-#
-### for hammer
-#binning_str.append( mass_full                                                                                                        ); fitted_vars[0]  = "phiPi_m";
-#
-## comb control region
-#binning_str.append( mass_sb                                                                                                          ); fitted_vars[1]  = "phiPi_m";
-#
-## comb control region
-#binning_str.append( "(class==2)" + mass_center ); fitted_vars[2]   ="q2_coll";
-#binning_str.append( "(class==3)" + mass_center ); fitted_vars[3]   ="q2_coll";
-#binning_str.append( "(class==4)" + mass_center ); fitted_vars[4]   ="q2_coll";
-#
-##mass regions 
-#m1 = " && (m_shifted > 1.96) && (m_shifted < 1.976)"
-#m2 = " && (((m_shifted > 1.92) && (m_shifted < 1.96)) || ((m_shifted > 1.976) && (m_shifted < 2.02))) "
-#
-##tau
-#binning_str.append( "(class==0)" + m1 + m3 + mass_center ); fitted_vars[5]   ="score0";
-#binning_str.append( "(class==0)" + m1 + m4 + mass_center ); fitted_vars[6]   ="score0";
-#binning_str.append( "(class==0)" + m2 + m3 + mass_center ); fitted_vars[7]   ="score0";
-#binning_str.append( "(class==0)" + m2 + m4 + mass_center ); fitted_vars[8]   ="score0";
-#
-#
-##tau star
-#binning_str.append( "(class==1)" + m1 + m3 + mass_center ); fitted_vars[9]    ="score1";
-#binning_str.append( "(class==1)" + m1 + m4 + mass_center ); fitted_vars[10]   ="score1";
-#binning_str.append( "(class==1)" + m2 + m3 + mass_center ); fitted_vars[11]   ="score1";
-#binning_str.append( "(class==1)" + m2 + m4 + mass_center ); fitted_vars[12]   ="score1";
-
-
-#
-
-
-##
-## BINNING IN AN
-#
-### for hammer
-#binning_str.append( mass_full                                                                                                        ); fitted_vars[0]  = "phiPi_m";
-#
-## comb control region
-#binning_str.append( mass_sb                                                                                                          ); fitted_vars[1]  = "phiPi_m";
-#
-## comb control region
-#binning_str.append( "(class==0)" + mass_center ); fitted_vars[2]   ="score0";
-#binning_str.append( "(class==1)" + mass_center ); fitted_vars[3]   ="score1";
-#binning_str.append( "(class==2)" + mass_center ); fitted_vars[4]   ="score2";
-#binning_str.append( "(class==3)" + mass_center ); fitted_vars[5]   ="score3";
-#binning_str.append( "(class==4)" + mass_center ); fitted_vars[6]   ="score4";
-#binning_str.append( "(class==5)" + mass_center ); fitted_vars[7]   ="score5";
-####
-###############################################
-#
 for b in binning:
  
   # b is a list
@@ -521,7 +376,7 @@ def getRdf(files, path, debug = None, bph_part = None, isData = None):
 
   if debug: 
 
-    files_str = f"{path}/{files[0]}/*1*.root"
+    files_str = f"{path}/{files[0]}/*11.root"
     print(files_str)
     n = chain.Add(files_str)
 
@@ -548,8 +403,7 @@ class selections:
 
   def __init__(self, selec):
 
-
-    self.hb =        selec + mc_selec + " && (gen_sig != 0) && (gen_sig != 1) && (gen_sig != 10) && (gen_sig != 11) & (gen_match_success ==1)  && (gen_same_mother == 1) "
+    self.hb =        selec + mc_selec + " && (gen_sig != 0) && (gen_sig != 1) && (gen_sig != 10) && (gen_sig != 11) & (gen_match_success ==1)&& (gen_same_mother == 1) "
     self.bs =        selec + mc_selec + " && (300 <= gen_sig) && (gen_sig < 400) "
     self.b0 =        selec + mc_selec + " && (200 <= gen_sig) && (gen_sig < 300) "
     self.bplus =     selec + mc_selec + " && (100 <= gen_sig) && (gen_sig < 200) "
@@ -597,7 +451,7 @@ print(f"====> Start creating RDataFrames")
 #files_sig  = sig_flatNanos 
 #files_sig  = [f + "_RS_only_fullBPark" for f in sig_flatNanos]
 files_sig  = [sig_hammer_flatNano]
-files_hb   = [f + "_RS_RANDOM_fullBPark" for f in hb_flatNanos]
+files_hb   = [f + "_fullBPark" for f in hb_flatNanos]
 #files_hb   = [f + "_RS_only" for f in hb_flatNanos]
 
 files_data = []
@@ -609,9 +463,9 @@ else:
 
 #NEW!!
 base_data = files_data.copy() 
-files_data    = [f + "_RS_RANDOM_fullBPark" for f in base_data]
+files_data    = [f + "_fullBPark" for f in base_data]
 #files_data    = [f + "_RS_RANDOM" for f in base_data]
-files_data_sf = [f + "_WS_RANDOM_fullBPark" for f in base_data]
+files_data_sf = [f + "WS_fullBPark" for f in base_data]
 #files_data_sf = [f + "_WS_RANDOM" for f in base_data]
 #files_data_sf = files_data 
 
@@ -964,14 +818,14 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
   total_w_str = ""
 
   if (mc and not ff_central):
-    total_w_str = "trigger_sf"
-    #total_w_str = ""
+    #total_w_str = "trigger_sf"
+    total_w_str = ""
   
   if (mc and ff_central):
 
     central_av = averages[ "central_w_" + mc]
-    total_w_str = f"trigger_sf * central_w / {central_av}"
-    #total_w_str = f"central_w / {central_av}"
+    #total_w_str = f"trigger_sf * central_w / {central_av}"
+    total_w_str = f"central_w / {central_av}"
  
   if (sf_weights and not sf_weights2):
     total_w_str = "sf_weights"
@@ -1166,6 +1020,18 @@ def createBinnedPlots(splitter, regions, discriminator, controlPlotsHighMass = N
   both_wrong        = f" && (mu_charge*pi_charge > 0) && (k1_charge*k2_charge > 0)"
   kk_wrong_incl     = f" && (k1_charge*k2_charge > 0)" #inclusive
 
+
+
+  
+  right_sign += f"&& (({k2_mu_charge} < 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_mu_charge} < 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
+  right_sign += f"&& (({k2_mu_charge} < 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_mu_charge} < 0) * ({lambda_k1_wrong} > {lambda_window})) "
+
+  pimu_wrong += f"&& (({k2_mu_charge} > 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_mu_charge} > 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
+  pimu_wrong += f"&& (({k2_mu_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_mu_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) "
+
+
+
+
   ################################################
   # Extract sigma from fit to MC DsMu signal to  #
   # define signal region.                        #
@@ -1210,7 +1076,7 @@ def createBinnedPlots(splitter, regions, discriminator, controlPlotsHighMass = N
   # Later, if we continue with the binning loop, we can just apply this ratio, the selection
   # is automatically applied since the to-be-plotted histograms already care the selection  in its belly
 
-  selection_massfit = baseline + right_sign #+ low_mass
+  selection_massfit = baseline + right_sign + low_mass
   selec_massfit     = selections(selection_massfit)
 
   ## Signal and Hb (Hammer variations are never needed for the massfit)
@@ -1247,7 +1113,8 @@ def createBinnedPlots(splitter, regions, discriminator, controlPlotsHighMass = N
 
   #since the dsmu signal in Hb is not hammered, we calc. the scale for unhammered dsmu and hb. The effects should cancel! 
   hb_ratio_massfit = selec_M_Hb["phiPi_m"].Integral() / selec_M_Mu_in_Hb["phiPi_m"].Integral()
-  hb_scale_massfit = selec_M_DsMu["phiPi_m"].Integral() * hb_ratio_massfit / selec_M_Hb["phiPi_m"].Integral() 
+  #hb_scale_massfit = selec_M_DsMu["phiPi_m"].Integral() * hb_ratio_massfit / selec_M_Hb["phiPi_m"].Integral() 
+  hb_scale_massfit = selec_M_DsMu_woHammer["phiPi_m"].Integral() * hb_ratio_massfit / selec_M_Hb["phiPi_m"].Integral() 
    
  
   for key in selec_M_DsTau_blind.keys()    : selec_M_DsTau_blind[key]    .Scale(blind_scalar)    
@@ -1434,7 +1301,7 @@ def createBinnedPlots(splitter, regions, discriminator, controlPlotsHighMass = N
     #submitter command line
     #sh_command = f"sbatch -p short -o {toSave_plots}/log/log{i}.log -e {toSave_plots}/err/err{i}.err"
     #sh_command = f"sbatch -p short --cpus-per-task=4 --mem-per-cpu=4000M --time=60 "
-    sh_command = f"sbatch -p short --cpus-per-task=8 --mem-per-cpu=4000M --time=60 "
+    sh_command = f"sbatch -p short --cpus-per-task=8 --mem-per-cpu=4000M --time=45 "
 
     with open( toSave_plots + f"/submitter_DsMu_ch{i}.sh"         , "w") as f:
       f.write(core)
@@ -1475,92 +1342,132 @@ def createBinnedPlots(splitter, regions, discriminator, controlPlotsHighMass = N
       f.write(f" {python_command} --channel=Hb")
     os.system(sh_command + f"-o {toSave_plots}/log/log_Hb{i}.log -e {toSave_plots}/err/err_Hb{i}.err " + toSave_plots + f"/submitter_Hb_ch{i}.sh"    )  
 
-    with open( toSave_plots + f"/submitter_Hb_fd_ch{i}.sh"           , "w") as f:
+    with open( toSave_plots + f"/submitter_Hb_327_ch{i}.sh"           , "w") as f:
       f.write(core)
-      f.write(f" {python_command} --channel=Hb_fd")
-    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_fd{i}.log -e {toSave_plots}/err/err_Hb_fd{i}.err " + toSave_plots + f"/submitter_Hb_fd_ch{i}.sh"    )  
+      f.write(f" {python_command} --channel=Hb_327")
+    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_327{i}.log -e {toSave_plots}/err/err_Hb_327_{i}.err " + toSave_plots + f"/submitter_Hb_327_ch{i}.sh"    )  
 
-    with open( toSave_plots + f"/submitter_Hb_dc_ch{i}.sh"           , "w") as f:
+    with open( toSave_plots + f"/submitter_Hb_337_ch{i}.sh"           , "w") as f:
       f.write(core)
-      f.write(f" {python_command} --channel=Hb_dc")
-    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_dc{i}.log -e {toSave_plots}/err/err_Hb_dc{i}.err " + toSave_plots + f"/submitter_Hb_dc_ch{i}.sh"    )  
+      f.write(f" {python_command} --channel=Hb_337")
+    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_337{i}.log -e {toSave_plots}/err/err_Hb_337_{i}_.err " + toSave_plots + f"/submitter_Hb_337_ch{i}.sh"    )  
 
-
-
-    with open( toSave_plots + f"/submitter_Hb_others_ch{i}.sh"           , "w") as f:
+    with open( toSave_plots + f"/submitter_Hb_200_ch{i}.sh"           , "w") as f:
       f.write(core)
-      f.write(f" {python_command} --channel=Hb_others")
-    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_others{i}.log -e {toSave_plots}/err/err_Hb_others{i}.err " + toSave_plots + f"/submitter_Hb_others_ch{i}.sh"    )  
+      f.write(f" {python_command} --channel=Hb_200")
+    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_200{i}.log -e {toSave_plots}/err/err_Hb_200_{i}.err " + toSave_plots + f"/submitter_Hb_200_ch{i}.sh"    )  
 
-
-
-    with open( toSave_plots + f"/submitter_Hb_bs_ch{i}.sh"           , "w") as f:
+    with open( toSave_plots + f"/submitter_Hb_210_ch{i}.sh"           , "w") as f:
       f.write(core)
-      f.write(f" {python_command} --channel=Hb_bs")
-    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_bs{i}.log -e {toSave_plots}/err/err_Hb_bs{i}.err " + toSave_plots + f"/submitter_Hb_bs_ch{i}.sh"    )  
+      f.write(f" {python_command} --channel=Hb_210")
+    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_210{i}.log -e {toSave_plots}/err/err_Hb_210_{i}.err " + toSave_plots + f"/submitter_Hb_210_ch{i}.sh"    )  
 
-    with open( toSave_plots + f"/submitter_Hb_bs_fd_ch{i}.sh"           , "w") as f:
+    with open( toSave_plots + f"/submitter_Hb_213_ch{i}.sh"           , "w") as f:
       f.write(core)
-      f.write(f" {python_command} --channel=Hb_bs_fd")
-    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_bs_fd{i}.log -e {toSave_plots}/err/err_Hb_bs_fd{i}.err " + toSave_plots + f"/submitter_Hb_bs_fd_ch{i}.sh"    )  
+      f.write(f" {python_command} --channel=Hb_213")
+    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_213{i}.log -e {toSave_plots}/err/err_Hb_213_{i}.err " + toSave_plots + f"/submitter_Hb_213_ch{i}.sh"    )  
 
-    with open( toSave_plots + f"/submitter_Hb_bs_dc_ch{i}.sh"           , "w") as f:
+    with open( toSave_plots + f"/submitter_Hb_anything_else_ch{i}.sh"           , "w") as f:
       f.write(core)
-      f.write(f" {python_command} --channel=Hb_bs_dc")
-    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_bs_dc{i}.log -e {toSave_plots}/err/err_Hb_bs_dc{i}.err " + toSave_plots + f"/submitter_Hb_bs_dc_ch{i}.sh"    )  
+      f.write(f" {python_command} --channel=Hb_anything_else")
+    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_anything_else{i}.log -e {toSave_plots}/err/err_Hb_anything_else_{i}.err " + toSave_plots + f"/submitter_Hb_anything_else_ch{i}.sh"    )  
 
-
-
-    with open( toSave_plots + f"/submitter_Hb_bpm_ch{i}.sh"           , "w") as f:
-      f.write(core)
-      f.write(f" {python_command} --channel=Hb_bpm")
-    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_bpm{i}.log -e {toSave_plots}/err/err_Hb_bpm{i}.err " + toSave_plots + f"/submitter_Hb_bpm_ch{i}.sh"    )  
-
-    with open( toSave_plots + f"/submitter_Hb_bpm_fd_ch{i}.sh"           , "w") as f:
-      f.write(core)
-      f.write(f" {python_command} --channel=Hb_bpm_fd")
-    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_bpm_fd{i}.log -e {toSave_plots}/err/err_Hb_bpm_fd{i}.err " + toSave_plots + f"/submitter_Hb_bpm_fd_ch{i}.sh"    )  
-
-    with open( toSave_plots + f"/submitter_Hb_bpm_dc_ch{i}.sh"           , "w") as f:
-      f.write(core)
-      f.write(f" {python_command} --channel=Hb_bpm_dc")
-    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_bpm_dc{i}.log -e {toSave_plots}/err/err_Hb_bpm_dc{i}.err " + toSave_plots + f"/submitter_Hb_bpm_dc_ch{i}.sh"    )  
+    #with open( toSave_plots + f"/submitter_Hb_same_mother_ch{i}.sh"           , "w") as f:
+    #  f.write(core)
+    #  f.write(f" {python_command} --channel=Hb_same_mother")
+    #os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_same_mother{i}.log -e {toSave_plots}/err/err_Hb_same_mother_{i}.err " + toSave_plots + f"/submitter_Hb_same_mother_ch{i}.sh"    )  
 
 
 
 
-    with open( toSave_plots + f"/submitter_Hb_b0_ch{i}.sh"           , "w") as f:
-      f.write(core)
-      f.write(f" {python_command} --channel=Hb_b0")
-    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_b0{i}.log -e {toSave_plots}/err/err_Hb_b0{i}.err " + toSave_plots + f"/submitter_Hb_b0_ch{i}.sh"    )  
 
-    with open( toSave_plots + f"/submitter_Hb_b0_fd_ch{i}.sh"           , "w") as f:
-      f.write(core)
-      f.write(f" {python_command} --channel=Hb_b0_fd")
-    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_b0_fd{i}.log -e {toSave_plots}/err/err_Hb_b0_fd{i}.err " + toSave_plots + f"/submitter_Hb_b0_fd_ch{i}.sh"    )  
 
-    with open( toSave_plots + f"/submitter_Hb_b0_dc_ch{i}.sh"           , "w") as f:
-      f.write(core)
-      f.write(f" {python_command} --channel=Hb_b0_dc")
-    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_b0_dc{i}.log -e {toSave_plots}/err/err_Hb_b0_dc{i}.err " + toSave_plots + f"/submitter_Hb_b0_dc_ch{i}.sh"    )  
+    #with open( toSave_plots + f"/submitter_Hb_fd_ch{i}.sh"           , "w") as f:
+    #  f.write(core)
+    #  f.write(f" {python_command} --channel=Hb_fd")
+    #os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_fd{i}.log -e {toSave_plots}/err/err_Hb_fd{i}.err " + toSave_plots + f"/submitter_Hb_fd_ch{i}.sh"    )  
+
+    #with open( toSave_plots + f"/submitter_Hb_dc_ch{i}.sh"           , "w") as f:
+    #  f.write(core)
+    #  f.write(f" {python_command} --channel=Hb_dc")
+    #os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_dc{i}.log -e {toSave_plots}/err/err_Hb_dc{i}.err " + toSave_plots + f"/submitter_Hb_dc_ch{i}.sh"    )  
 
 
 
+    #with open( toSave_plots + f"/submitter_Hb_others_ch{i}.sh"           , "w") as f:
+    #  f.write(core)
+    #  f.write(f" {python_command} --channel=Hb_others")
+    #os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_others{i}.log -e {toSave_plots}/err/err_Hb_others{i}.err " + toSave_plots + f"/submitter_Hb_others_ch{i}.sh"    )  
 
-    with open( toSave_plots + f"/submitter_Hb_lambdab_ch{i}.sh"           , "w") as f:
-      f.write(core)
-      f.write(f" {python_command} --channel=Hb_lambdab")
-    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_lambdab{i}.log -e {toSave_plots}/err/err_Hb_lambdab{i}.err " + toSave_plots + f"/submitter_Hb_lambdab_ch{i}.sh"    )  
 
-    with open( toSave_plots + f"/submitter_Hb_lambdab_fd_ch{i}.sh"           , "w") as f:
-      f.write(core)
-      f.write(f" {python_command} --channel=Hb_lambdab_fd")
-    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_lambdab_fd{i}.log -e {toSave_plots}/err/err_Hb_lambdab_fd{i}.err " + toSave_plots + f"/submitter_Hb_lambdab_fd_ch{i}.sh"    )  
 
-    with open( toSave_plots + f"/submitter_Hb_lambdab_dc_ch{i}.sh"           , "w") as f:
-      f.write(core)
-      f.write(f" {python_command} --channel=Hb_lambdab_dc")
-    os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_lambdab_dc{i}.log -e {toSave_plots}/err/err_Hb_lambdab_dc{i}.err " + toSave_plots + f"/submitter_Hb_lambdab_dc_ch{i}.sh"    )  
+    #with open( toSave_plots + f"/submitter_Hb_bs_ch{i}.sh"           , "w") as f:
+    #  f.write(core)
+    #  f.write(f" {python_command} --channel=Hb_bs")
+    #os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_bs{i}.log -e {toSave_plots}/err/err_Hb_bs{i}.err " + toSave_plots + f"/submitter_Hb_bs_ch{i}.sh"    )  
+
+    #with open( toSave_plots + f"/submitter_Hb_bs_fd_ch{i}.sh"           , "w") as f:
+    #  f.write(core)
+    #  f.write(f" {python_command} --channel=Hb_bs_fd")
+    #os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_bs_fd{i}.log -e {toSave_plots}/err/err_Hb_bs_fd{i}.err " + toSave_plots + f"/submitter_Hb_bs_fd_ch{i}.sh"    )  
+
+    #with open( toSave_plots + f"/submitter_Hb_bs_dc_ch{i}.sh"           , "w") as f:
+    #  f.write(core)
+    #  f.write(f" {python_command} --channel=Hb_bs_dc")
+    #os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_bs_dc{i}.log -e {toSave_plots}/err/err_Hb_bs_dc{i}.err " + toSave_plots + f"/submitter_Hb_bs_dc_ch{i}.sh"    )  
+
+
+
+    #with open( toSave_plots + f"/submitter_Hb_bpm_ch{i}.sh"           , "w") as f:
+    #  f.write(core)
+    #  f.write(f" {python_command} --channel=Hb_bpm")
+    #os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_bpm{i}.log -e {toSave_plots}/err/err_Hb_bpm{i}.err " + toSave_plots + f"/submitter_Hb_bpm_ch{i}.sh"    )  
+
+    #with open( toSave_plots + f"/submitter_Hb_bpm_fd_ch{i}.sh"           , "w") as f:
+    #  f.write(core)
+    #  f.write(f" {python_command} --channel=Hb_bpm_fd")
+    #os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_bpm_fd{i}.log -e {toSave_plots}/err/err_Hb_bpm_fd{i}.err " + toSave_plots + f"/submitter_Hb_bpm_fd_ch{i}.sh"    )  
+
+    #with open( toSave_plots + f"/submitter_Hb_bpm_dc_ch{i}.sh"           , "w") as f:
+    #  f.write(core)
+    #  f.write(f" {python_command} --channel=Hb_bpm_dc")
+    #os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_bpm_dc{i}.log -e {toSave_plots}/err/err_Hb_bpm_dc{i}.err " + toSave_plots + f"/submitter_Hb_bpm_dc_ch{i}.sh"    )  
+
+
+
+
+    #with open( toSave_plots + f"/submitter_Hb_b0_ch{i}.sh"           , "w") as f:
+    #  f.write(core)
+    #  f.write(f" {python_command} --channel=Hb_b0")
+    #os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_b0{i}.log -e {toSave_plots}/err/err_Hb_b0{i}.err " + toSave_plots + f"/submitter_Hb_b0_ch{i}.sh"    )  
+
+    #with open( toSave_plots + f"/submitter_Hb_b0_fd_ch{i}.sh"           , "w") as f:
+    #  f.write(core)
+    #  f.write(f" {python_command} --channel=Hb_b0_fd")
+    #os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_b0_fd{i}.log -e {toSave_plots}/err/err_Hb_b0_fd{i}.err " + toSave_plots + f"/submitter_Hb_b0_fd_ch{i}.sh"    )  
+
+    #with open( toSave_plots + f"/submitter_Hb_b0_dc_ch{i}.sh"           , "w") as f:
+    #  f.write(core)
+    #  f.write(f" {python_command} --channel=Hb_b0_dc")
+    #os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_b0_dc{i}.log -e {toSave_plots}/err/err_Hb_b0_dc{i}.err " + toSave_plots + f"/submitter_Hb_b0_dc_ch{i}.sh"    )  
+
+
+
+
+    #with open( toSave_plots + f"/submitter_Hb_lambdab_ch{i}.sh"           , "w") as f:
+    #  f.write(core)
+    #  f.write(f" {python_command} --channel=Hb_lambdab")
+    #os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_lambdab{i}.log -e {toSave_plots}/err/err_Hb_lambdab{i}.err " + toSave_plots + f"/submitter_Hb_lambdab_ch{i}.sh"    )  
+
+    #with open( toSave_plots + f"/submitter_Hb_lambdab_fd_ch{i}.sh"           , "w") as f:
+    #  f.write(core)
+    #  f.write(f" {python_command} --channel=Hb_lambdab_fd")
+    #os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_lambdab_fd{i}.log -e {toSave_plots}/err/err_Hb_lambdab_fd{i}.err " + toSave_plots + f"/submitter_Hb_lambdab_fd_ch{i}.sh"    )  
+
+    #with open( toSave_plots + f"/submitter_Hb_lambdab_dc_ch{i}.sh"           , "w") as f:
+    #  f.write(core)
+    #  f.write(f" {python_command} --channel=Hb_lambdab_dc")
+    #os.system(sh_command + f"-o {toSave_plots}/log/log_Hb_lambdab_dc{i}.log -e {toSave_plots}/err/err_Hb_lambdab_dc{i}.err " + toSave_plots + f"/submitter_Hb_lambdab_dc_ch{i}.sh"    )  
 
 
 

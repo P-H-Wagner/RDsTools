@@ -1,3 +1,4 @@
+import pdb
 import matplotlib as plt
 import numpy as np
 import ROOT
@@ -59,6 +60,167 @@ ROOT.gStyle.SetPadLeftMargin(0.15)
 
 #this command is a test for git
 
+def getExp(hBkg_pimu, mlow, mhigh, mlow2, mhigh2, mlow3, mhigh3, key, start, stop,findcut = None, cut = None):
+
+  if findcut:
+    outdir = f"/work/pahwagne/RDsTools/comb/signflip_fits/cut_fits/{cut}/"
+  else: 
+    outdir = f"/work/pahwagne/RDsTools/comb/signflip_fits/{dt}/"
+
+  if not os.path.exists(outdir):
+    os.makedirs(outdir)
+
+  print(" ======> Prepare variables and fit")
+
+  # initial values
+  n0_bkg_pimu    = hBkg_pimu.Integral()
+  var = "phiPi_m"
+
+  # Fitting variable
+  dsMass = ROOT.RooRealVar(var,r"D_{s} mass", start, stop)
+  dsMass.setRange("complete" ,start ,stop)
+
+  # Define a RooDataHist from TH1D
+  hBkg_pimu_Roo  = ROOT.RooDataHist("hBkg_pimu_Roo" , "hBkg_pimu_Roo" , ROOT.RooArgList(dsMass), hBkg_pimu)
+
+  #for the exp fit
+  tau          = ROOT.RooRealVar    ("tau", "tau", -1.0, -10000, 0.0);
+  pdf_exp      = ROOT.RooExponential("pdf_exp", "pdf_exp", dsMass, tau)
+  #pdf_exp.fitTo(hBkg_pimu_Roo)
+
+
+  mean  = ROOT.RooRealVar("mean", "mean", 1.968, start, stop)
+  sigma1 = ROOT.RooRealVar("sigma1", "sigma1", 0.01, 0.0, 0.3)
+  sigma2 = ROOT.RooRealVar("sigma2", "sigma2", 0.03, 0.0, 0.3)
+  frac   = ROOT.RooRealVar("frac", "frac", 0.7, 0.0, 1.0)
+  gauss1 = ROOT.RooGaussian("g1", "g1", dsMass, mean, sigma1)
+  gauss2 = ROOT.RooGaussian("g2", "g2", dsMass, mean, sigma2)
+  
+  pdf_sig = ROOT.RooAddPdf("pdf_sig","double gauss signal",ROOT.RooArgList(gauss1, gauss2),ROOT.RooArgList(frac))
+
+  n_sig = ROOT.RooRealVar("n_sig", "n_sig", 1000, 0, 1e6)
+  n_bkg = ROOT.RooRealVar("n_bkg", "n_bkg", n0_bkg_pimu, n0_bkg_pimu * 0.5, n0_bkg_pimu * 1.5)
+
+  model = ROOT.RooAddPdf("model","sig + bkg",ROOT.RooArgList(pdf_sig, pdf_exp),ROOT.RooArgList(n_sig, n_bkg))
+  model.fitTo(hBkg_pimu_Roo)
+
+  print(f" =======> Start plotting")
+
+  #create frame
+  frame = dsMass.frame(ROOT.RooFit.Title(var))
+  frame.GetXaxis().SetTitle("D_{s} mass")
+  frame.GetXaxis().SetTitleOffset(1.5)
+  frame.GetYaxis().SetTitle("Events")
+  max_y = hBkg_pimu.GetMaximum() * 1.2  # Scale the max value slightly for better visualization
+  frame.GetYaxis().SetRangeUser(0, max_y)
+
+  hBkg_pimu_Roo.plotOn(frame, ROOT.RooFit.Name("hBkg_pimu_Roo"))
+  model.plotOn(frame, ROOT.RooFit.Name("model"), ROOT.RooFit.LineColor(ROOT.kBlack))
+  model.plotOn(frame, ROOT.RooFit.Components("pdf_exp"), ROOT.RooFit.LineColor(ROOT.kBlue), ROOT.RooFit.Name("pdf_exp"))
+  model.plotOn(frame, ROOT.RooFit.Components("pdf_sig"), ROOT.RooFit.LineColor(ROOT.kRed) , ROOT.RooFit.Name("pdf_sig"))
+
+  #plot only RooFit method
+
+  c2 = ROOT.TCanvas("Roo","Roo",700,700)
+  pad1 = ROOT.TPad("pad1", "pad1", 0.01, 0.2, 0.89, 0.99)
+  pad1.SetLeftMargin(0.15)
+  pad2 = ROOT.TPad("pad2", "pad2", 0.01, 0.01, 0.89, 0.2)
+  pad2.SetLeftMargin(0.15)
+  pad3 = ROOT.TPad("pad3", "pad3", 0.82, 0.01, 0.99, 0.2)
+  pad3.SetLeftMargin(0.15)
+  
+  pad1.Draw()
+  pad2.Draw()
+  pad3.Draw()
+  
+  #extract tau
+  tau_val = tau.getVal() 
+ 
+  #get bin width (wlog take bin 1):
+  bin_width = hBkg_pimu.GetBinWidth(1)
+
+  #get pulls and add them to frame2
+  hpull = frame.pullHist("hBkg_pimu_Roo","model")
+  frame2 = dsMass.frame(ROOT.RooFit.Title(""))
+  frame2.addPlotable(hpull,"P")
+  
+  c2.cd()
+  pad1.cd()
+  frame.Draw("SAME")
+  #hist_bkg.Draw("HIST SAME")
+
+
+  leg2 = ROOT.TLegend(0.55,0.7,0.8,0.88);
+  leg2.SetFillColor(ROOT.kWhite);
+  leg2.SetLineColor(ROOT.kWhite);
+  leg2.SetTextSize(0.030)
+  leg2.AddEntry("model",r" Total Model.","L")
+  leg2.AddEntry("pdf_exp",r" Exp","L")
+  leg2.AddEntry("pdf_sig",r" Double Gauss","L")
+  leg2.Draw("SAME")
+  
+  text = ROOT.TPaveText(.18,.7,.5,.88,"brNDC");
+  text.SetFillColor(0)
+  text.SetFillStyle(0)
+  text.SetTextAlign(11)
+  leg2.SetTextSize(0.035)
+  #text.AddText(" #pimu frac. = "  + f"{p_scale} ")
+  text.SetBorderSize(0)
+  #text.Draw("SAME")
+  
+  pad2.cd()
+  frame2.Draw()
+  frame2.GetYaxis().SetTitle("#Delta / #sigma")
+  frame2.GetXaxis().SetTitle("")
+  frame2.GetXaxis().SetTitleSize(3.* frame2.GetXaxis().GetTitleSize())
+  frame2.GetXaxis().SetTickLength(0.1)
+  frame2.GetYaxis().SetTitleSize(4.* frame2.GetYaxis().GetTitleSize())
+  frame2.GetXaxis().SetLabelSize(3.* frame2.GetXaxis().GetLabelSize())
+  frame2.GetYaxis().SetLabelSize(3.* frame2.GetYaxis().GetLabelSize())
+  frame2.GetYaxis().SetTitleOffset( 0.34 )
+  frame2.GetYaxis().CenterTitle()
+  
+  #divisons on residual y axis
+  ratio_bins = 10
+  frame2.GetYaxis().SetNdivisions(ratio_bins)
+  #borders of residual plot
+  ratio_start = -4 
+  ratio_stop = 4
+  frame2.GetYaxis().SetRangeUser(ratio_start,ratio_stop)
+  
+  #plot some lines at +- 1 uncertainty of residuals
+  l1 = ROOT.TLine(start,1,stop,1)
+  l2 = ROOT.TLine(start,-1,stop,-1)
+  l1.SetLineStyle(2)
+  l2.SetLineStyle(2)
+  l1.Draw()
+  l2.Draw()
+  
+  #fill residual histogram
+  pad3.cd()
+  hgauss = ROOT.TH1D("gauss","gauss",ratio_bins,ratio_start,ratio_stop)
+  
+  for i in range(bins):
+  	#get value of residual and fil it in hgauss
+  	event = hpull.Eval(hBkg_pimu.GetBinCenter(i+1))
+  	a = hgauss.Fill(event)
+  
+  #plot residual distribution
+  hgauss.GetYaxis().SetTickSize(0)
+  hgauss.GetXaxis().SetTickSize(0.1)
+  hgauss.GetXaxis().SetNdivisions(ratio_bins)
+  hgauss.GetYaxis().SetLabelSize(0)
+  hgauss.GetXaxis().SetLabelSize(3.* hgauss.GetXaxis().GetLabelSize())
+  hgauss.SetLineColor(ROOT.kBlack)
+  hgauss.Draw("hbar")
+  
+  c2.Modified()
+  c2.Update()
+  c2.SaveAs(outdir + "expfit.pdf")
+
+  return tau.getVal()
+
+
 def getSignflipRatio(hBkg_pimu, hSig, hData, mlow, mhigh, mlow2, mhigh2, mlow3, mhigh3, key, start, stop,findcut = None, cut = None):
 
   if findcut:
@@ -73,27 +235,15 @@ def getSignflipRatio(hBkg_pimu, hSig, hData, mlow, mhigh, mlow2, mhigh2, mlow3, 
 
 
   # initial values
-  #n0_bkg_kk      = hBkg_kk.Integral()
   n0_bkg_pimu    = hBkg_pimu.Integral()
 
   #fix the scale to how it comes in data
-  #n0_tot = n0_bkg_kk + n0_bkg_pimu
-  #n0_scale = n0_bkg_kk / n0_tot 
   n0_scale = 0.00
-
-  #n0_bkg_both    = hBkg_both.Integral()
   n0_sig    = hSig.Integral()
   n0_Data   = hData.Integral() 
 
 
   print("prefit nunmber of events inside function of kk wrong", n0_bkg_pimu)
-  #scale signal to comb
-  #hSig.Scale(n0_bkg / n0_sig)
-
-  # and create ptr to this histo ( for the cosntructor of hRoo)
-  #hData_Ptr = hData.GetPtr()
-  #hBkg_Ptr  = hBkg.GetPtr()
-  #hSig_Ptr  = hSig.GetPtr()
 
   var = "phiPi_m"
   # Fitting variable
@@ -102,54 +252,28 @@ def getSignflipRatio(hBkg_pimu, hSig, hData, mlow, mhigh, mlow2, mhigh2, mlow3, 
 
   # Define a RooDataHist from TH1D
   hData_Roo      = ROOT.RooDataHist("hData_Roo", "hData_Roo", ROOT.RooArgList(dsMass), hData)
-  #hBkg_Roo      = ROOT.RooDataHist("hBkg_Roo" , "hBkg_Roo" , ROOT.RooArgList(dsMass), hBkg)
-  #hBkg_kk_Roo    = ROOT.RooDataHist("hBkg_kk_Roo" , "hBkg_kk_Roo" , ROOT.RooArgList(dsMass), hBkg_kk)
   hBkg_pimu_Roo  = ROOT.RooDataHist("hBkg_pimu_Roo" , "hBkg_pimu_Roo" , ROOT.RooArgList(dsMass), hBkg_pimu)
-  #hBkg_both_Roo  = ROOT.RooDataHist("hBkg_both_Roo" , "hBkg_both_Roo" , ROOT.RooArgList(dsMass), hBkg_both)
   hSig_Roo       = ROOT.RooDataHist("hSig_Roo" , "hSig_Roo" , ROOT.RooArgList(dsMass), hSig)
 
   #create pdf from histo
-  #pdf_bkg     = ROOT.RooHistPdf("pdf_bkg", "pdf_bkg", ROOT.RooArgSet(dsMass), hBkg_Roo);
-  #pdf_bkg_kk     = ROOT.RooHistPdf("pdf_kk_bkg", "pdf_kk_bkg", ROOT.RooArgSet(dsMass), hBkg_kk_Roo);
   pdf_bkg_pimu   = ROOT.RooHistPdf("pdf_bkg_pimu", "pdf_bkg_pimu", ROOT.RooArgSet(dsMass), hBkg_pimu_Roo);
-  #pdf_bkg_both   = ROOT.RooHistPdf("pdf_both_bkg", "pdf_both_bkg", ROOT.RooArgSet(dsMass), hBkg_both_Roo);
   pdf_sig     = ROOT.RooHistPdf("pdf_sig", "pdf_sig", ROOT.RooArgSet(dsMass), hSig_Roo);
 
   #also prepare exponential for mass correction
   import pdb
-  tau          = ROOT.RooRealVar    ("tau", "tau", -0.01, -1.0, 0.0);
-  pdf_exp      = ROOT.RooExponential("exp", "exp", dsMass, tau)
 
 
   # kk and pimu only
-  #kk_scale   = ROOT.RooRealVar( "kk_scale",   "kk_scale"      ,  0.5   ,    0.00, 1.0)
-  #pimu_scale  = ROOT.RooFormulaVar("pimu_scale", "1.0 - kk_scale"    ,  ROOT.RooArgList(kk_scale))
   kk_scale    = ROOT.RooRealVar   ("kk_scale",   "kk_scale"          ,  0.0)
   pimu_scale  = ROOT.RooFormulaVar("pimu_scale", "1.0 - kk_scale"    ,  ROOT.RooArgList(kk_scale))
-
-
-  #include also both wrong
-  #two independent free parameters in [0,1]
-  #kk_frac   = ROOT.RooRealVar("kk_frac",   "kk_frac",   0.33, 0.0, 1.0)
-  #pimu_frac = ROOT.RooRealVar("pimu_frac", "pimu_frac", 0.5, 0.0, 1.0)
-  
-  # The three fractions that are guaranteed >= 0 and sum to 1
-  #kk_scale   = ROOT.RooFormulaVar("kk_scale",   "@0", ROOT.RooArgList(kk_frac))
-  #pimu_scale = ROOT.RooFormulaVar("pimu_scale", "(1-@0)*@1", ROOT.RooArgList(kk_frac, pimu_frac))
-  #both_scale = ROOT.RooFormulaVar("both_scale", "(1-@0)*(1-@1)", ROOT.RooArgList(kk_frac, pimu_frac))
-
   bkg_scale   = ROOT.RooRealVar( "bkg_scale",     "bkg_scale",  0.5  ,    0.0, 1.0)
   sig_scale  = ROOT.RooFormulaVar("sig_scale", "1.0 - bkg_scale", ROOT.RooArgList(bkg_scale))
 
-  nData       = ROOT.RooRealVar( "nData",          "nData"   , n0_Data,    n0_Data*0.5, n0_Data*1.5)
-
-  #sig_scale   = ROOT.RooRealVar( "sig_scale",     "sig_scale",  1  ,    0.00001, 10)
+  nData       = ROOT.RooRealVar( "nData",          "nData"   , n0_Data,     n0_Data    *0.5, n0_Data    *1.5)
 
   # Define functions
-
   #pdf_bkg       = ROOT.RooAddPdf("pdf_bkg", "pdf_bkg", ROOT.RooArgList(pdf_bkg_kk,pdf_bkg_pimu), ROOT.RooArgList(kk_scale, pimu_scale))
   pdf_bkg        = pdf_bkg_pimu
-  #pdf_bkg       = ROOT.RooAddPdf("pdf_bkg", "pdf_bkg", ROOT.RooArgList(pdf_bkg_kk,pdf_bkg_pimu, pdf_bkg_both), ROOT.RooArgList(kk_scale, pimu_scale, both_scale))
 
   if n0_sig > 0:
     pdf_total     = ROOT.RooAddPdf("pdf_total", "pdf_total", ROOT.RooArgList(pdf_bkg_pimu, pdf_sig), ROOT.RooArgList(bkg_scale, sig_scale ))
@@ -158,13 +282,11 @@ def getSignflipRatio(hBkg_pimu, hSig, hData, mlow, mhigh, mlow2, mhigh2, mlow3, 
 
   #pdf_total     = ROOT.RooAddPdf("pdf_total", "pdf_total", ROOT.RooArgList(pdf_bkg,pdf_sig), ROOT.RooArgList(bkg_scale))
   pdf_total_ext = ROOT.RooExtendPdf("pdf_total_scaled", "pdf_total_scaled", pdf_total    , nData, "complete") 
-  pdf_exp_ext   = ROOT.RooExtendPdf("pdf_exp_ext"     , "pdf_exp_ext"     , pdf_exp      , nData, "complete") 
  
   #perform the fit
   #result = pdf_total.fitTo(hData_Roo, ROOT.RooFit.Range("dsMassRange"), ROOT.RooFit.SumW2Error(True))
 
   result     = pdf_total_ext.fitTo(hData_Roo, ROOT.RooFit.Range("complete"), ROOT.RooFit.SumW2Error(True))
-  exp_result = pdf_exp_ext  .fitTo(hData_Roo, ROOT.RooFit.Range("complete"), ROOT.RooFit.SumW2Error(True))
  
   #get results of parameters
   p_scale    = round(pimu_scale.getVal()  ,5)
@@ -175,18 +297,19 @@ def getSignflipRatio(hBkg_pimu, hSig, hData, mlow, mhigh, mlow2, mhigh2, mlow3, 
   n_bkg      = round(nData.getVal() * (bkg_scale.getVal())      ,5)
   n_pimu     = round(nData.getVal() * (bkg_scale.getVal()) * pimu_scale.getVal()     ,5)
 
+  #for the exp fit
+  tau          = ROOT.RooRealVar    ("tau", "tau", -1.0, -10000, 0.0);
+  pdf_exp      = ROOT.RooExponential("exp", "exp", dsMass, tau)
+  pdf_exp.fitTo(hBkg_pimu_Roo)
 
-  #print(f" =======> kk scale is: {k_scale} ")
+
   print(f" =======> pimu scale is: {p_scale} ")
-  #print(f" =======> both scale is: {kp_scale} ")
   print(f" =======> bkg scale is: {b_scale} ")
   print(f" =======> sig scale is: {s_scale} ")
   print(f" =======> number of events are: {n_data} ")
   print(f" =======> number of bkg events: {n_data * b_scale}")
-  #print(f" =======> number of kk bkg events: {n_kk}")
   print(f" =======> number of pimu bkg events: {n_pimu}")
   print(f" =======> number of signal events: {n_data * (1-b_scale)}")
-
   #plotting
   print(f" =======> Start plotting")
 
@@ -194,9 +317,9 @@ def getSignflipRatio(hBkg_pimu, hSig, hData, mlow, mhigh, mlow2, mhigh2, mlow3, 
   frame = dsMass.frame(ROOT.RooFit.Title(var))
   frame.GetXaxis().SetTitle("D_{s} mass")
   frame.GetXaxis().SetTitleOffset(1.5)
+  frame.GetYaxis().SetTitle("Events")
   max_y = hData.GetMaximum() * 1.2  # Scale the max value slightly for better visualization
   frame.GetYaxis().SetRangeUser(0, max_y)
-
 
   #first plot data and model, they define the normalization range 
   hData_Roo.plotOn(frame,ROOT.RooFit.Name("data"),  ROOT.RooFit.SumW2Error(True)  )
@@ -220,27 +343,28 @@ def getSignflipRatio(hBkg_pimu, hSig, hData, mlow, mhigh, mlow2, mhigh2, mlow3, 
   pad3.Draw()
   
   #plot subcomponents
-  #pdf_total.plotOn(frame,ROOT.RooFit.LineColor(ROOT.kGray),      ROOT.RooFit.FillColor(ROOT.kGray),      ROOT.RooFit.Name("pdf_bkg"),          ROOT.RooFit.Components("pdf_bkg"),         ROOT.RooFit.DrawOption("F"),  ROOT.RooFit.FillStyle(1001))
-  pdf_total.plotOn(frame,ROOT.RooFit.LineColor(ROOT.kRed - 7 ),   ROOT.RooFit.Name("pdf_sig"),             ROOT.RooFit.Components("pdf_sig"), ROOT.RooFit.FillColor(ROOT.kRed - 7), ROOT.RooFit.DrawOption("F") , ROOT.RooFit.FillStyle(3444)        )
-  pdf_total.plotOn(frame,ROOT.RooFit.LineColor(ROOT.kRed - 7 ),   ROOT.RooFit.Name("pdf_sig"),             ROOT.RooFit.Components("pdf_sig"), ROOT.RooFit.FillColor(ROOT.kRed - 7)        )
-  pdf_total.plotOn(frame,ROOT.RooFit.LineColor(ROOT.kGray + 2),   ROOT.RooFit.Name("pdf_bkg_pimu"),             ROOT.RooFit.Components("pdf_bkg_pimu"),  ROOT.RooFit.FillColor(ROOT.kGray + 2), ROOT.RooFit.DrawOption("F"), ROOT.RooFit.FillStyle(3344)   )
-  pdf_total.plotOn(frame,ROOT.RooFit.LineColor(ROOT.kGray + 2),   ROOT.RooFit.Name("pdf_bkg_pimu"),             ROOT.RooFit.Components("pdf_bkg_pimu"),  ROOT.RooFit.FillColor(ROOT.kGray + 2), )
-  #pdf_total.plotOn(frame,ROOT.RooFit.LineColor(ROOT.kGreen -7),   ROOT.RooFit.Name("pdf_kk_bkg"),          ROOT.RooFit.Components("pdf_kk_bkg"),  ROOT.RooFit.FillColor(ROOT.kGreen -7), ROOT.RooFit.DrawOption("F"), ROOT.RooFit.FillStyle(3344)   )
-  #pdf_total.plotOn(frame,ROOT.RooFit.LineColor(ROOT.kGreen -7),   ROOT.RooFit.Name("pdf_kk_bkg"),          ROOT.RooFit.Components("pdf_kk_bkg"),  ROOT.RooFit.FillColor(ROOT.kGreen -7), )
-  #pdf_total.plotOn(frame,ROOT.RooFit.LineColor(ROOT.kGreen +9),   ROOT.RooFit.Name("pdf_pimu_bkg"),          ROOT.RooFit.Components("pdf_pimu_bkg"),  ROOT.RooFit.FillColor(ROOT.kGreen +9), ROOT.RooFit.DrawOption("F"), ROOT.RooFit.FillStyle(3344)   )
-  #pdf_total.plotOn(frame,ROOT.RooFit.LineColor(ROOT.kGreen +9),   ROOT.RooFit.Name("pdf_pimu_bkg"),          ROOT.RooFit.Components("pdf_pimu_bkg"),  ROOT.RooFit.FillColor(ROOT.kGreen +9), )
-  #pdf_total.plotOn(frame,ROOT.RooFit.LineColor(ROOT.kOrange ),   ROOT.RooFit.Name("pdf_both_bkg"),          ROOT.RooFit.Components("pdf_both_bkg"),  ROOT.RooFit.FillColor(ROOT.kOrange), ROOT.RooFit.DrawOption("F"), ROOT.RooFit.FillStyle(3344)   )
-  #pdf_total.plotOn(frame,ROOT.RooFit.LineColor(ROOT.kOrange ),   ROOT.RooFit.Name("pdf_both_bkg"),          ROOT.RooFit.Components("pdf_both_bkg"),  ROOT.RooFit.FillColor(ROOT.kOrange), )
-  pdf_exp  .plotOn(frame,ROOT.RooFit.LineColor(ROOT.kBlue ),            ROOT.RooFit.Name("pdf_exp"), ROOT.RooFit.FillColor(ROOT.kYellow  - 7), ROOT.RooFit.DrawOption("L") )
+  pdf_total  .plotOn(frame,ROOT.RooFit.LineColor(ROOT.kRed - 7 ),   ROOT.RooFit.Name("pdf_sig"),             ROOT.RooFit.Components("pdf_sig"),       ROOT.RooFit.FillColor(ROOT.kRed  - 7), ROOT.RooFit.DrawOption("F"), ROOT.RooFit.FillStyle(3444))
+  pdf_total  .plotOn(frame,ROOT.RooFit.LineColor(ROOT.kRed - 7 ),   ROOT.RooFit.Name("pdf_sig"),             ROOT.RooFit.Components("pdf_sig"),       ROOT.RooFit.FillColor(ROOT.kRed  - 7)                                                          )
+  pdf_total  .plotOn(frame,ROOT.RooFit.LineColor(ROOT.kGray + 2),   ROOT.RooFit.Name("pdf_bkg_pimu"),        ROOT.RooFit.Components("pdf_bkg_pimu"),  ROOT.RooFit.FillColor(ROOT.kGray + 2), ROOT.RooFit.DrawOption("F"), ROOT.RooFit.FillStyle(3344))
+  pdf_total  .plotOn(frame,ROOT.RooFit.LineColor(ROOT.kGray + 2),   ROOT.RooFit.Name("pdf_bkg_pimu"),        ROOT.RooFit.Components("pdf_bkg_pimu"),  ROOT.RooFit.FillColor(ROOT.kGray + 2)                                                          )
+
+  #exponential
+  #pdf_exp.plotOn(frame,ROOT.RooFit.LineColor(ROOT.kBlue),ROOT.RooFit.Normalization(n_bkg,ROOT.RooAbsReal.NumEvent))
+  #extract tau
+  tau_val = tau.getVal() 
+  #determine N_0, such that later we can use: N_0 * exp(tau*m)
+  n0_exp = n_bkg * tau_val / (np.exp(tau_val * stop) - np.exp(tau_val * start)) 
+ 
+  #get bin width (wlog take bin 1):
+  bin_width = hData.GetBinWidth(1)
+
+  n0_exp *= bin_width
 
   hist_bkg = pdf_bkg_pimu.createHistogram("hist_bkg", dsMass)
   hist_sig = pdf_sig.createHistogram("hist_sig", dsMass)
 
-
-  pdb.set_trace()
   
   print(f"After the fit we have: {hist_sig.Integral()} events")
-
 
   #plot data again, s.t. it is visible on top
   hData_Roo.plotOn(frame,ROOT.RooFit.Name("hData_Roo"))
@@ -267,6 +391,7 @@ def getSignflipRatio(hBkg_pimu, hSig, hData, mlow, mhigh, mlow2, mhigh2, mlow3, 
   #leg2.AddEntry("pdf_both_bkg"," both wrong","F")
   leg2.AddEntry("pdf_sig"," Signal + Hb","F")
   leg2.AddEntry("pdf_total",r" PDF_{ext}","F")
+  leg2.AddEntry("pdf_exp",r" exp.","L")
   leg2.Draw("SAME")
   
   text = ROOT.TPaveText(.18,.7,.5,.88,"brNDC");
@@ -447,7 +572,7 @@ def getSignflipRatio(hBkg_pimu, hSig, hData, mlow, mhigh, mlow2, mhigh2, mlow3, 
 
   print("==============> Saved!")
   #return n_kk, n_pimu, n_sig, [A,B,C]
-  return  n_pimu, n_sig, [A,B,C]
+  return  n_pimu, n_sig, [A,B,C] 
 
 
 def fitAnotherVar   (hBkg_kk, hBkg_pimu, hSig, hData, mlow, mhigh, mlow2, mhigh2, mlow3, mhigh3, key, start, stop):
