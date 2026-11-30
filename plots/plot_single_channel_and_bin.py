@@ -178,7 +178,7 @@ with open( args.toSave_plots + f"/info.txt", "a") as f:
 #data_selec = " && ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu12_ip6))"
 #data_selec = " && ((mu7_ip4 ==0) && (mu9_ip6==1))"
 #data_selec = " && ((mu7_ip4 != 1) && (mu9_ip6!=1) && (mu12_ip6 == 1))"
-#data_selec = " && ((mu7_ip4 == 1))"
+data_selec = " && ((mu7_ip4 == 1))"
 #data_selec = " && ((mu8_ip3 == 1))"
 #data_selec = " && ((mu8_ip5 == 1))"
 #data_selec = " && ((mu8p5_3p5 == 1))"
@@ -187,7 +187,7 @@ with open( args.toSave_plots + f"/info.txt", "a") as f:
 #data_selec = " && ((mu9_ip5 == 1))"
 #data_selec = " && ((mu9_ip6 == 1))"
 #data_selec = " && ((mu12_ip6 == 1))"
-data_selec = " "
+#data_selec = " "
 
 
 #mc_selec  = "&& ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8p5_3p5)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip4==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu10p5_3p5)||(mu12_ip6))"
@@ -196,7 +196,7 @@ data_selec = " "
 #mc_selec = " && ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu12_ip6))"
 #mc_selec = "&& ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu12_ip6))"
 #mc_selec = " && (mu9_ip6 == 1) && (static_cast<int>(event) % 20 >= 10) "
-#mc_selec = " && ((mu7_ip4 == 1))"
+mc_selec = " && ((mu7_ip4 == 1))"
 #mc_selec = " && ((mu8_ip3 == 1))"
 #mc_selec = " && ((mu8_ip5 == 1))"
 #mc_selec = " && ((mu8p5_3p5 == 1))"
@@ -205,7 +205,7 @@ data_selec = " "
 #mc_selec = " && ((mu9_ip5 == 1))"
 #mc_selec = " && ((mu9_ip6 == 1))"
 #mc_selec  = " && ((mu12_ip6 == 1))"
-mc_selec  = " "
+#mc_selec  = " "
 
 ##############################
 # Load chain into RDataFrame #
@@ -266,6 +266,16 @@ class selections:
     self.hb_lambdab    = selec + mc_selec + " && (400 <= gen_sig) && (gen_sig < 500) && (gen_same_mother == 1) "
     self.hb_lambdab_fd = selec + mc_selec + " && (400 <= gen_sig) && (gen_sig < 500) && (gen_same_mother == 1) && (static_cast<int>(gen_sig) % 10 == 7)"
     self.hb_lambdab_dc = selec + mc_selec + " && (400 <= gen_sig) && (gen_sig < 500) && (gen_same_mother == 1) && (static_cast<int>(gen_sig) % 10 != 7)"
+
+
+    self.hb_bs_327        = selec + mc_selec + " && (gen_sig == 327) && (gen_match_success ==1)  && (gen_same_mother == 1)"
+    self.hb_bs_337        = selec + mc_selec + " && (gen_sig == 337) && (gen_match_success ==1)  && (gen_same_mother == 1)"
+    self.hb_b0_200        = selec + mc_selec + " && (gen_sig == 200) && (gen_match_success ==1)  && (gen_same_mother == 1)"
+    self.hb_b0_210        = selec + mc_selec + " && (gen_sig == 210) && (gen_match_success ==1)  && (gen_same_mother == 1)"
+    self.hb_b0_213        = selec + mc_selec + " && (gen_sig == 213) && (gen_match_success ==1)  && (gen_same_mother == 1)"
+    self.hb_anything_else = selec + mc_selec + " && (gen_sig > 11) && (gen_sig != 327) && (gen_sig != 337) && (gen_sig != 200) && (gen_sig != 210) && (gen_sig == 213) &&  (gen_match_success ==1)  && (gen_same_mother == 1)"
+    #self.hb_same_mother   = selec + mc_selec + " && (gen_match_success ==1)  && (gen_same_mother != 1)"
+
 
     self.dsMu =      selec + mc_selec + " && (gen_sig == 0)"   
     self.dsTau =     selec + mc_selec + " && (gen_sig == 1)"   
@@ -517,14 +527,14 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
   total_w_str = ""
 
   if (mc and not ff_central):
-    total_w_str = "trigger_sf"
-    #total_w_str = ""
+    #total_w_str = "trigger_sf"
+    total_w_str = ""
 
   if (mc and ff_central):
 
     central_av = averages[ "central_w_" + mc]
-    total_w_str = f"trigger_sf * central_w / {central_av}"
-    #total_w_str = f"central_w / {central_av}"
+    #total_w_str = f"trigger_sf * central_w / {central_av}"
+    total_w_str = f"central_w / {central_av}"
 
   if (sf_weights and not sf_weights2):
     total_w_str = "sf_weights"
@@ -709,7 +719,10 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
       #model = special_models_bdt[var + f"_bin{region}" ]
       #model = special_models_score2[var + f"_bin{region}" ]
       #model = special_models_cmsweek[var + f"_bin{region}" ]
+
       #model = special_models_class[var + f"_bin{region}" ]
+      print(var + f"_bin{region}")
+      print(model)
       
 
       ##############################################
@@ -730,6 +743,7 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
       if combSys:
         combFolder="01_09_2026_12_42_31" 
         combFolder="27_10_2026_19_37_40" 
+        combFolder="29_11_2026_12_21_33" 
 
         #with open(f"/work/pahwagne/RDsTools/corrections/combinatorial/{combFolder}/combSys/comb_sys_weights_up_{var}_ch{region}.json"  ,"r") as f:
         with open(f"/work/pahwagne/RDsTools/corrections/combinatorial/{combFolder}/combSys/comb_sys_weights_up_{var}_ch0.json"  ,"r") as f:
@@ -1073,75 +1087,111 @@ if args.channel == "Hb":
   histo1d       = createHistos(selec.hb           ,    rdfHb         ,                            mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
   saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_{args.bin}.root")
 
-if args.channel == "Hb_dc":
-  histo1d       = createHistos(selec.hb_dc        ,    rdfHb         ,                            mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
-  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_dc_{args.bin}.root")
+if args.channel == "Hb_327":
+  histo1d       = createHistos(selec.hb_bs_327           ,    rdfHb         ,                 mc = "hb_bs_327", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
+  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_327_{args.bin}.root")
 
-if args.channel == "Hb_fd":
-  histo1d       = createHistos(selec.hb_fd        ,    rdfHb         ,                            mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
-  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_fd_{args.bin}.root")
+if args.channel == "Hb_337":
+  histo1d       = createHistos(selec.hb_bs_337           ,    rdfHb         ,                 mc = "hb_bs_337", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
+  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_337_{args.bin}.root")
 
+if args.channel == "Hb_200":
+  histo1d       = createHistos(selec.hb_b0_200           ,    rdfHb         ,                 mc = "hb_b0_200", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
+  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_200_{args.bin}.root")
 
+if args.channel == "Hb_210":
+  histo1d       = createHistos(selec.hb_b0_210           ,    rdfHb         ,                 mc = "hb_b0_210", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
+  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_210_{args.bin}.root")
 
-if args.channel == "Hb_others":
-  histo1d       = createHistos(selec.hb_others        ,    rdfHb         ,                        mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
-  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_others_{args.bin}.root")
+if args.channel == "Hb_213":
+  histo1d       = createHistos(selec.hb_b0_213           ,    rdfHb         ,                 mc = "hb_b0_213", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
+  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_213_{args.bin}.root")
 
+if args.channel == "Hb_anything_else":
+  histo1d       = createHistos(selec.hb_anything_else           ,    rdfHb,         mc = "hb_anything_else", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
+  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_anything_else_{args.bin}.root")
 
-
-if args.channel == "Hb_bpm":
-  histo1d       = createHistos(selec.hb_bpm        ,    rdfHb         ,                           mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
-  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_bpm_{args.bin}.root")
-
-if args.channel == "Hb_bpm_fd":
-  histo1d       = createHistos(selec.hb_bpm_fd        ,    rdfHb         ,                         mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
-  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_bpm_fd_{args.bin}.root")
-
-if args.channel == "Hb_bpm_dc":
-  histo1d       = createHistos(selec.hb_bpm_dc        ,    rdfHb         ,                         mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
-  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_bpm_dc_{args.bin}.root")
-
-
-
-if args.channel == "Hb_b0":
-  histo1d       = createHistos(selec.hb_b0        ,    rdfHb         ,                            mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
-  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_b0_{args.bin}.root")
-
-if args.channel == "Hb_b0_fd":
-  histo1d       = createHistos(selec.hb_b0_fd        ,    rdfHb         ,                         mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
-  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_b0_fd_{args.bin}.root")
-
-if args.channel == "Hb_b0_dc":
-  histo1d       = createHistos(selec.hb_b0_dc        ,    rdfHb         ,                         mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
-  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_b0_dc_{args.bin}.root")
+#if args.channel == "Hb_same_mother":
+#  histo1d       = createHistos(selec.hb_same_mother           ,    rdfHb,         mc = "hb_same_mother", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
+#  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_same_mother_{args.bin}.root")
 
 
 
-if args.channel == "Hb_bs":
-  histo1d       = createHistos(selec.hb_bs        ,    rdfHb         ,                            mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
-  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_bs_{args.bin}.root")
-
-if args.channel == "Hb_bs_fd":
-  histo1d       = createHistos(selec.hb_bs_fd        ,    rdfHb         ,                         mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
-  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_bs_fd_{args.bin}.root")
-
-if args.channel == "Hb_bs_dc":
-  histo1d       = createHistos(selec.hb_bs_dc        ,    rdfHb         ,                         mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
-  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_bs_dc_{args.bin}.root")
 
 
 
-if args.channel == "Hb_lambdab":
-  histo1d       = createHistos(selec.hb_lambdab        ,    rdfHb         ,                       mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
-  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_lambdab_{args.bin}.root")
 
-if args.channel == "Hb_lambdab_fd":
-  histo1d       = createHistos(selec.hb_lambdab_fd   ,    rdfHb         ,                         mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
-  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_lambdab_fd_{args.bin}.root")
 
-if args.channel == "Hb_lambdab_dc":
-  histo1d       = createHistos(selec.hb_lambdab_dc   ,    rdfHb         ,                         mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
-  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_lambdab_dc_{args.bin}.root")
+
+#if args.channel == "Hb_dc":
+#  histo1d       = createHistos(selec.hb_dc        ,    rdfHb         ,                            mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
+#  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_dc_{args.bin}.root")
+#
+#if args.channel == "Hb_fd":
+#  histo1d       = createHistos(selec.hb_fd        ,    rdfHb         ,                            mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
+#  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_fd_{args.bin}.root")
+#
+#
+#
+#if args.channel == "Hb_others":
+#  histo1d       = createHistos(selec.hb_others        ,    rdfHb         ,                        mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
+#  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_others_{args.bin}.root")
+#
+#
+#
+#if args.channel == "Hb_bpm":
+#  histo1d       = createHistos(selec.hb_bpm        ,    rdfHb         ,                           mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
+#  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_bpm_{args.bin}.root")
+#
+#if args.channel == "Hb_bpm_fd":
+#  histo1d       = createHistos(selec.hb_bpm_fd        ,    rdfHb         ,                         mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
+#  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_bpm_fd_{args.bin}.root")
+#
+#if args.channel == "Hb_bpm_dc":
+#  histo1d       = createHistos(selec.hb_bpm_dc        ,    rdfHb         ,                         mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
+#  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_bpm_dc_{args.bin}.root")
+#
+#
+#
+#if args.channel == "Hb_b0":
+#  histo1d       = createHistos(selec.hb_b0        ,    rdfHb         ,                            mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
+#  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_b0_{args.bin}.root")
+#
+#if args.channel == "Hb_b0_fd":
+#  histo1d       = createHistos(selec.hb_b0_fd        ,    rdfHb         ,                         mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
+#  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_b0_fd_{args.bin}.root")
+#
+#if args.channel == "Hb_b0_dc":
+#  histo1d       = createHistos(selec.hb_b0_dc        ,    rdfHb         ,                         mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
+#  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_b0_dc_{args.bin}.root")
+#
+#
+#
+#if args.channel == "Hb_bs":
+#  histo1d       = createHistos(selec.hb_bs        ,    rdfHb         ,                            mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
+#  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_bs_{args.bin}.root")
+#
+#if args.channel == "Hb_bs_fd":
+#  histo1d       = createHistos(selec.hb_bs_fd        ,    rdfHb         ,                         mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
+#  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_bs_fd_{args.bin}.root")
+#
+#if args.channel == "Hb_bs_dc":
+#  histo1d       = createHistos(selec.hb_bs_dc        ,    rdfHb         ,                         mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys, lt_central = bs_tau_central, lt_sys = bs_tau_sys, kin_central = bs_kin_central, kin_sys = bs_kin_sys)
+#  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_bs_dc_{args.bin}.root")
+#
+#
+#
+#if args.channel == "Hb_lambdab":
+#  histo1d       = createHistos(selec.hb_lambdab        ,    rdfHb         ,                       mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
+#  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_lambdab_{args.bin}.root")
+#
+#if args.channel == "Hb_lambdab_fd":
+#  histo1d       = createHistos(selec.hb_lambdab_fd   ,    rdfHb         ,                         mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
+#  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_lambdab_fd_{args.bin}.root")
+#
+#if args.channel == "Hb_lambdab_dc":
+#  histo1d       = createHistos(selec.hb_lambdab_dc   ,    rdfHb         ,                         mc = "hb", region = args.bin, pu_central = pileup_central, pu_sys = pileup_sys)
+#  saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Hb_lambdab_dc_{args.bin}.root")
 
 
 

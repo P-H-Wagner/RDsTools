@@ -148,6 +148,28 @@ def getColorAndLabelSignalDistinction(key):
               "Hb_lambdab_fd":   ROOT.TColor.GetColor("#a96b59"), #ROOT.kViolet,
               "Hb_lambdab_dc":   ROOT.TColor.GetColor("#a96b59"), #ROOT.kViolet-7,
 
+  
+              "Hb_bs_327":       ROOT.TColor.GetColor("#a96b59"), #ROOT.kRed -7,
+              "Hb_bs_337":       ROOT.TColor.GetColor("#a96b59"), #ROOT.kRed -2,
+              "Hb_b0_200":       ROOT.TColor.GetColor("#94a4a2"), #ROOT.kRed -5,
+              "Hb_b0_210":       ROOT.TColor.GetColor("#7a21dd"), #ROOT.kRed +2,
+              "Hb_b0_213":       ROOT.TColor.GetColor("#7a21dd"), #ROOT.kRed +2,
+              "Hb_anything_else":ROOT.TColor.GetColor("#964a8b"), #ROOT.kRed -7,
+              "Hb_same_mother":  ROOT.kGreen + 4, #ROOT.kRed -7,
+
+              "Hb_b0":           ROOT.TColor.GetColor("#b9ac70"), #ROOT.kMagenta,
+              "Hb_b0_fd":        ROOT.TColor.GetColor("#b9ac70"), #ROOT.kMagenta,
+              "Hb_b0_dc":        ROOT.TColor.GetColor("#b9ac70"), #ROOT.kMagenta -7,
+
+              "Hb_bpm":          ROOT.TColor.GetColor("#832db6"), #ROOT.kOrange + 7,
+              "Hb_bpm_fd":       ROOT.TColor.GetColor("#832db6"), #ROOT.kOrange + 7,
+              "Hb_bpm_dc":       ROOT.TColor.GetColor("#832db6"), #ROOT.kOrange + 5,
+
+              "Hb_lambdab":      ROOT.TColor.GetColor("#a96b59"), #ROOT.kViolet,
+              "Hb_lambdab_fd":   ROOT.TColor.GetColor("#a96b59"), #ROOT.kViolet,
+              "Hb_lambdab_dc":   ROOT.TColor.GetColor("#a96b59"), #ROOT.kViolet-7,
+
+
               "bs":              ROOT.TColor.GetColor("#3f90da"), #ROOT.kRed - 9,
               "b0":              ROOT.TColor.GetColor("#3f90da"), #ROOT.kRed - 6,
               "bplus":           ROOT.TColor.GetColor("#3f90da"), #ROOT.kRed - 5,
@@ -405,11 +427,11 @@ def stackedPlot(histos2, var, scale_hb, scale_pimu = None, scale_rest = None, lo
 
   #supress data plotting in SR. region is a string of type: ch0
   dataBlind = False
-  if ((int(region[2:]) >= 5) and (int(region[2:]) < 9)) or ((int(region[2:]) >= 14) and (int(region[2:]) < 18)): 
+  #if ((int(region[2:]) >= 5) and (int(region[2:]) < 9)) or ((int(region[2:]) >= 14) and (int(region[2:]) < 18)): 
   #if ((int(region[2:]) == 2) or (int(region[2:]) == 3)): 
-    dataBlind = True 
-  #  color["DsTau"] = color["DsMu"]
-  #  color["DsStarTau"] = color["DsStarMu"]
+  #  dataBlind = True 
+  color["DsTau"] = color["DsMu"]
+  color["DsStarTau"] = color["DsStarMu"]
 
   # if we are anyway using the blinded histos (with a blind scale, no need do hide data)
   if (blind == True): dataBlind = False
@@ -507,22 +529,23 @@ def stackedPlot(histos2, var, scale_hb, scale_pimu = None, scale_rest = None, lo
   hs.Add(histos["DsStarTau" ])
   hs.Add(histos["DsStarMu"  ])
   #hs.Add(histos["Hb"     ])
-  hs.Add(histos["Hb_bs_fd"     ])
-  hs.Add(histos["Hb_bs_dc"     ])
 
-  hs.Add(histos["Hb_b0"     ])
-  #hs.Add(histos["Hb_b0_fd"     ])
-  #hs.Add(histos["Hb_b0_dc"     ])
+  #hs.Add(histos["Hb_bs_fd"     ])
+  #hs.Add(histos["Hb_bs_dc"     ])
+  #hs.Add(histos["Hb_b0"     ])
+  #hs.Add(histos["Hb_bpm"    ])
+  #hs.Add(histos["Hb_lambdab"])
+  #hs.Add(histos["Hb_others" ])
+  hs.Add(histos["Hb_bs_327"        ])
+  hs.Add(histos["Hb_bs_337"        ])
+  hs.Add(histos["Hb_b0_200"        ])
+  hs.Add(histos["Hb_b0_210"        ])
+  hs.Add(histos["Hb_b0_213"        ])
+  hs.Add(histos["Hb_anything_else" ])
+  #hs.Add(histos["Hb_same_mother" ])
 
-  hs.Add(histos["Hb_bpm"    ])
-  #hs.Add(histos["Hb_bpm_fd"    ])
-  #hs.Add(histos["Hb_bpm_dc"    ])
 
-  hs.Add(histos["Hb_lambdab"])
-  #hs.Add(histos["Hb_lambdab_fd"])
-  #hs.Add(histos["Hb_lambdab_dc"])
 
-  hs.Add(histos["Hb_others" ])
 
   #(here order doesnt matter)
   hErr.Add(hComb)
@@ -531,22 +554,21 @@ def stackedPlot(histos2, var, scale_hb, scale_pimu = None, scale_rest = None, lo
   hErr.Add(histos["DsMu"      ])
   hErr.Add(histos["DsStarMu"  ])
   #hErr.Add(histos["Hb"     ])
-  hErr.Add(histos["Hb_bs_fd"     ])
-  hErr.Add(histos["Hb_bs_dc"     ])
 
-  hErr.Add(histos["Hb_b0"     ])
-  #hErr.Add(histos["Hb_b0_fd"     ])
-  #hErr.Add(histos["Hb_b0_dc"     ])
+  #hErr.Add(histos["Hb_bs_fd"     ])
+  #hErr.Add(histos["Hb_bs_dc"     ])
+  #hErr.Add(histos["Hb_b0"     ])
+  #hErr.Add(histos["Hb_bpm"    ])
+  #hErr.Add(histos["Hb_lambdab"])
+  #hErr.Add(histos["Hb_others" ])
+  hErr.Add(histos["Hb_bs_327"        ])
+  hErr.Add(histos["Hb_bs_337"        ])
+  hErr.Add(histos["Hb_b0_200"        ])
+  hErr.Add(histos["Hb_b0_210"        ])
+  hErr.Add(histos["Hb_b0_213"        ])
+  hErr.Add(histos["Hb_anything_else" ])
+  #hErr.Add(histos["Hb_same_mother" ])
 
-  hErr.Add(histos["Hb_bpm"    ])
-  #hErr.Add(histos["Hb_bpm_fd"    ])
-  #hErr.Add(histos["Hb_bpm_dc"    ])
-
-  hErr.Add(histos["Hb_lambdab"])
-  #hErr.Add(histos["Hb_lambdab_fd"])
-  #hErr.Add(histos["Hb_lambdab_dc"])
-
-  hErr.Add(histos["Hb_others" ])
 
 
   ###################################
@@ -588,25 +610,21 @@ def stackedPlot(histos2, var, scale_hb, scale_pimu = None, scale_rest = None, lo
   leg.AddEntry(histos["DsStarTau"]  ,'B_{s}#rightarrow D*_{s}#tau#nu','F' )
   leg.AddEntry(histos["DsTau"]      ,'B_{s}#rightarrow D_{s}#tau#nu' ,'F' )
 
-  #leg.AddEntry(histos["Hb"]         ,'H_{b}#rightarrow D_{s} + #mu ' ,'F' )
-  #leg.AddEntry(histos["Hb_fd"]       ,'B^{#pm 0}_{(s)}, #Lambda_{b} #rightarrow feed-down'   ,'F' )
-  #leg.AddEntry(histos["Hb_dc"]       ,'B^{#pm 0}_{(s)}, #Lambda_{b} #rightarrow double-charm','F' )
-  leg.AddEntry(histos["Hb_bs_fd"]       ,'B_{s} #rightarrow D_{s} + #mu (fd)','F' )
-  leg.AddEntry(histos["Hb_bs_dc"]       ,'B_{s} #rightarrow D_{s} + #mu (cc)','F' )
+  #leg.AddEntry(histos["Hb_bs_fd"]       ,'B_{s} #rightarrow D_{s} + #mu (fd)','F' )
+  #leg.AddEntry(histos["Hb_bs_dc"]       ,'B_{s} #rightarrow D_{s} + #mu (cc)','F' )
+  #leg.AddEntry(histos["Hb_bpm"]      ,'B^{#pm} #rightarrow D_{s} + #mu','F' )
+  #leg.AddEntry(histos["Hb_b0"]       ,'B^{0} #rightarrow D_{s} + #mu','F' )
+  #leg.AddEntry(histos["Hb_lambdab"]  ,'#Lambda_{b} #rightarrow D_{s} + #mu','F' )
+  #leg.AddEntry(histos["Hb_others"]   ,'other b #rightarrow D_{s} + #mu','F' )
 
-  leg.AddEntry(histos["Hb_bpm"]      ,'B^{#pm} #rightarrow D_{s} + #mu','F' )
-  #leg.AddEntry(histos["Hb_bpm_fd"]      ,'B^{#pm} #rightarrow feed-down','F' )
-  #leg.AddEntry(histos["Hb_bpm_dc"]      ,'B^{#pm} #rightarrow double-charm','F' )
+  leg.AddEntry(histos["Hb_bs_327"]          ,'B_{s} #rightarrow D_{s}(2317) + #mu '     ,'F' )
+  leg.AddEntry(histos["Hb_bs_337"]          ,'B_{s} #rightarrow D_{s}(2457) + #mu '     ,'F' )
+  leg.AddEntry(histos["Hb_b0_200"]          ,'B^{#pm} #rightarrow D_{s}D^{+} + #mu'     ,'F' )
+  leg.AddEntry(histos["Hb_b0_210"]          ,'B^{0} #rightarrow D^{*+}_{s}D^{-}'        ,'F' )
+  leg.AddEntry(histos["Hb_b0_213"]          ,'#Lambda_{b} #rightarrow D^{+*}_{s} D^{*-}','F' )
+  leg.AddEntry(histos["Hb_anything_else"]   ,'other b #rightarrow D_{s} + #mu','F' )
+  #leg.AddEntry(histos["Hb_same_mother"]   ,'Diff mom #rightarrow D_{s} + #mu','F' )
 
-  leg.AddEntry(histos["Hb_b0"]       ,'B^{0} #rightarrow D_{s} + #mu','F' )
-  #leg.AddEntry(histos["Hb_b0_fd"]       ,'B^{0} #rightarrow feed-down','F' )
-  #leg.AddEntry(histos["Hb_b0_dc"]       ,'B^{0} #rightarrow double-charm','F' )
-
-  leg.AddEntry(histos["Hb_lambdab"]  ,'#Lambda_{b} #rightarrow D_{s} + #mu','F' )
-  #leg.AddEntry(histos["Hb_lambdab_fd"]  ,'#Lambda_{b} #rightarrow feed-down','F' )
-  #leg.AddEntry(histos["Hb_lambdab_dc"]  ,'#Lambda_{b} #rightarrow double-charm','F' )
- 
-  leg.AddEntry(histos["Hb_others"]   ,'other b #rightarrow D_{s} + #mu','F' )
   leg.AddEntry(histos["Data"]        ,'Data','LEP')
   #leg.AddEntry(histos["comb"]                           ,'Comb. + Fakes'  ,'F' )
   leg.AddEntry(hComb                            ,'Comb. + Fakes'  ,'F' )
@@ -699,22 +717,23 @@ def stackedPlot(histos2, var, scale_hb, scale_pimu = None, scale_rest = None, lo
     "DsStarTau",
     "DsMu",
     "DsTau",
-    "Hb_bs_fd",
-    "Hb_bs_dc",
 
-    "Hb_bpm",
-    #"Hb_bpm_fd",
-    #"Hb_bpm_dc",
+    #"Hb_bs_fd",
+    #"Hb_bs_dc",
+    #"Hb_bpm",
+    #"Hb_b0",
+    #"Hb_lambdab",
+    #"Hb_others"]:
 
-    "Hb_b0",
-    #"Hb_b0_fd",
-    #"Hb_b0_dc",
+    "Hb_bs_327",
+    "Hb_bs_337",
+    "Hb_b0_200",
+    "Hb_b0_210",
+    "Hb_b0_213",
+    "Hb_anything_else"]:
+    #"Hb_same_mother"]:
 
-    "Hb_lambdab",
-    #"Hb_lambdab_fd",
-    #"Hb_lambdab_dc",
 
-    "Hb_others"]:
 
     #for key in ["comb","DsStarMu","DsMu","Hb","DsStarTau","DsTau"]:
     h = histos[key].Clone()
@@ -1691,22 +1710,21 @@ def writeShapes(hist_dict, outputFile, binned = False, channel = "placeholder :)
 
       outputFile.WriteObject(hist_dict["Hb"],         "hb"          + binned * f"_ch{channel}" )
 
-      outputFile.WriteObject(hist_dict["Hb_bs_fd"],       "hb_bs_fd"        + binned * f"_ch{channel}" )
-      outputFile.WriteObject(hist_dict["Hb_bs_dc"],       "hb_bs_dc"        + binned * f"_ch{channel}" )
+      #outputFile.WriteObject(hist_dict["Hb_bs_fd"],       "hb_bs_fd"        + binned * f"_ch{channel}" )
+      #outputFile.WriteObject(hist_dict["Hb_bs_dc"],       "hb_bs_dc"        + binned * f"_ch{channel}" )
+      #outputFile.WriteObject(hist_dict["Hb_b0"],       "hb_b0"        + binned * f"_ch{channel}" )
+      #outputFile.WriteObject(hist_dict["Hb_bpm"],      "hb_bpm"       + binned * f"_ch{channel}" )
+      #outputFile.WriteObject(hist_dict["Hb_lambdab"],  "hb_lambdab"   + binned * f"_ch{channel}" )
+      #outputFile.WriteObject(hist_dict["Hb_others"],      "hb_others"   + binned * f"_ch{channel}" )
 
-      outputFile.WriteObject(hist_dict["Hb_b0"],       "hb_b0"        + binned * f"_ch{channel}" )
-      #outputFile.WriteObject(hist_dict["Hb_b0_fd"],       "hb_b0_fd"        + binned * f"_ch{channel}" )
-      #outputFile.WriteObject(hist_dict["Hb_b0_dc"],       "hb_b0_dc"        + binned * f"_ch{channel}" )
+      outputFile.WriteObject(hist_dict["Hb_bs_327"],       "hb_bs_327"        + binned * f"_ch{channel}" )
+      outputFile.WriteObject(hist_dict["Hb_bs_337"],       "hb_bs_337"        + binned * f"_ch{channel}" )
+      outputFile.WriteObject(hist_dict["Hb_b0_200"],       "hb_b0_200"        + binned * f"_ch{channel}" )
+      outputFile.WriteObject(hist_dict["Hb_b0_210"],       "hb_b0_210"        + binned * f"_ch{channel}" )
+      outputFile.WriteObject(hist_dict["Hb_b0_213"],       "hb_b0_213"        + binned * f"_ch{channel}" )
+      outputFile.WriteObject(hist_dict["Hb_anything_else"],"hb_anything_else" + binned * f"_ch{channel}" )
+      #outputFile.WriteObject(hist_dict["Hb_same_mother"],"hb_same_mother" + binned * f"_ch{channel}" )
 
-      outputFile.WriteObject(hist_dict["Hb_bpm"],      "hb_bpm"       + binned * f"_ch{channel}" )
-      #outputFile.WriteObject(hist_dict["Hb_bpm_fd"],      "hb_bpm_fd"       + binned * f"_ch{channel}" )
-      #outputFile.WriteObject(hist_dict["Hb_bpm_dc"],      "hb_bpm_dc"       + binned * f"_ch{channel}" )
-
-      outputFile.WriteObject(hist_dict["Hb_lambdab"],  "hb_lambdab"   + binned * f"_ch{channel}" )
-      #outputFile.WriteObject(hist_dict["Hb_lambdab_fd"],  "hb_lambdab_fd"   + binned * f"_ch{channel}" )
-      #outputFile.WriteObject(hist_dict["Hb_lambdab_dc"],  "hb_lambdab_dc"   + binned * f"_ch{channel}" )
-
-      outputFile.WriteObject(hist_dict["Hb_others"],      "hb_others"   + binned * f"_ch{channel}" )
 
 
       outputFile.WriteObject(hist_dict["Data"],       "data_obs"  + binned * f"_ch{channel}" ) #combine convention
@@ -1731,17 +1749,21 @@ def writeShapes(hist_dict, outputFile, binned = False, channel = "placeholder :)
         outputFile.WriteObject(hist_dict["DsStarTau_bsTauUp" ],"dsStarTau_bsTauUp" + binned * f"_ch{channel}"  )
         outputFile.WriteObject(hist_dict["DsStarMu_bsTauUp"  ],"dsStarMu_bsTauUp"  + binned * f"_ch{channel}"  )
 
-        outputFile.WriteObject(hist_dict["Hb_bs_fd_bsTauUp"      ],"hb_bs_fd_bsTauUp"  + binned * f"_ch{channel}"  )
-        outputFile.WriteObject(hist_dict["Hb_bs_dc_bsTauUp"      ],"hb_bs_dc_bsTauUp"  + binned * f"_ch{channel}"  )
-
+        #outputFile.WriteObject(hist_dict["Hb_bs_fd_bsTauUp"      ],"hb_bs_fd_bsTauUp"  + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_bs_dc_bsTauUp"      ],"hb_bs_dc_bsTauUp"  + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_bs_327_bsTauUp"      ],"hb_bs_327_bsTauUp"  + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_bs_337_bsTauUp"      ],"hb_bs_337_bsTauUp"  + binned * f"_ch{channel}"  )
 
         outputFile.WriteObject(hist_dict["DsTau_bsTauDown" ]    ,"dsTau_bsTauDown"     + binned * f"_ch{channel}"  )
         outputFile.WriteObject(hist_dict["DsMu_bsTauDown"  ]    ,"dsMu_bsTauDown"      + binned * f"_ch{channel}"  )
         outputFile.WriteObject(hist_dict["DsStarTau_bsTauDown" ],"dsStarTau_bsTauDown" + binned * f"_ch{channel}"  )
         outputFile.WriteObject(hist_dict["DsStarMu_bsTauDown"  ],"dsStarMu_bsTauDown"  + binned * f"_ch{channel}"  )
 
-        outputFile.WriteObject(hist_dict["Hb_bs_fd_bsTauDown"  ],"hb_bs_fd_bsTauDown"  + binned * f"_ch{channel}"  )
-        outputFile.WriteObject(hist_dict["Hb_bs_dc_bsTauDown"  ],"hb_bs_dc_bsTauDown"  + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_bs_fd_bsTauDown"  ],"hb_bs_fd_bsTauDown"  + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_bs_dc_bsTauDown"  ],"hb_bs_dc_bsTauDown"  + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_bs_327_bsTauDown"  ],"hb_bs_327_bsTauDown"  + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_bs_337_bsTauDown"  ],"hb_bs_337_bsTauDown"  + binned * f"_ch{channel}"  )
+
 
 
       if pu_sys:
@@ -1750,26 +1772,47 @@ def writeShapes(hist_dict, outputFile, binned = False, channel = "placeholder :)
         outputFile.WriteObject(hist_dict["DsStarTau_puUp"     ],"dsStarTau_puUp" + binned * f"_ch{channel}"  )
         outputFile.WriteObject(hist_dict["DsStarMu_puUp"      ],"dsStarMu_puUp"  + binned * f"_ch{channel}"  )
 
-        outputFile.WriteObject(hist_dict["Hb_puUp"            ],"hb_puUp"        + binned * f"_ch{channel}"  )
-        outputFile.WriteObject(hist_dict["Hb_bs_fd_puUp"      ],"hb_bs_fd_puUp"  + binned * f"_ch{channel}"  )
-        outputFile.WriteObject(hist_dict["Hb_bs_dc_puUp"      ],"hb_bs_dc_puUp"  + binned * f"_ch{channel}"  )
-        outputFile.WriteObject(hist_dict["Hb_b0_puUp"         ],"hb_b0_puUp"     + binned * f"_ch{channel}"  )
-        outputFile.WriteObject(hist_dict["Hb_bpm_puUp"        ],"hb_bpm_puUp"    + binned * f"_ch{channel}"  )
-        outputFile.WriteObject(hist_dict["Hb_lambdab_puUp"    ],"hb_lambdab_puUp"+ binned * f"_ch{channel}"  )
-        outputFile.WriteObject(hist_dict["Hb_others_puUp"     ],"hb_others_puUp" + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_puUp"            ],"hb_puUp"        + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_bs_fd_puUp"      ],"hb_bs_fd_puUp"  + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_bs_dc_puUp"      ],"hb_bs_dc_puUp"  + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_b0_puUp"         ],"hb_b0_puUp"     + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_bpm_puUp"        ],"hb_bpm_puUp"    + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_lambdab_puUp"    ],"hb_lambdab_puUp"+ binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_others_puUp"     ],"hb_others_puUp" + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_bs_327_puUp"        ],"hb_bs_327_puUp"        + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_bs_337_puUp"        ],"hb_bs_337_puUp"        + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_b0_200_puUp"        ],"hb_b0_200_puUp"        + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_b0_210_puUp"        ],"hb_b0_210_puUp"        + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_b0_213_puUp"        ],"hb_b0_213_puUp"        + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_anything_else_puUp" ],"hb_anything_else_puUp" + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_same_mother_puUp" ],"hb_same_mother_puUp" + binned * f"_ch{channel}"  )
+
 
         outputFile.WriteObject(hist_dict["DsTau_puDown" ]    ,"dsTau_puDown"     + binned * f"_ch{channel}"  )
         outputFile.WriteObject(hist_dict["DsMu_puDown"  ]    ,"dsMu_puDown"      + binned * f"_ch{channel}"  )
         outputFile.WriteObject(hist_dict["DsStarTau_puDown" ],"dsStarTau_puDown" + binned * f"_ch{channel}"  )
         outputFile.WriteObject(hist_dict["DsStarMu_puDown"  ],"dsStarMu_puDown"  + binned * f"_ch{channel}"  )
 
-        outputFile.WriteObject(hist_dict["Hb_puDown"        ],"hb_puDown"        + binned * f"_ch{channel}"  )
-        outputFile.WriteObject(hist_dict["Hb_bs_fd_puDown"  ],"hb_bs_fd_puDown"  + binned * f"_ch{channel}"  )
-        outputFile.WriteObject(hist_dict["Hb_bs_dc_puDown"  ],"hb_bs_dc_puDown"  + binned * f"_ch{channel}"  )
-        outputFile.WriteObject(hist_dict["Hb_b0_puDown"     ],"hb_b0_puDown"     + binned * f"_ch{channel}"  )
-        outputFile.WriteObject(hist_dict["Hb_bpm_puDown"    ],"hb_bpm_puDown"    + binned * f"_ch{channel}"  )
-        outputFile.WriteObject(hist_dict["Hb_lambdab_puDown"],"hb_lambdab_puDown"+ binned * f"_ch{channel}"  )
-        outputFile.WriteObject(hist_dict["Hb_others_puDown" ],"hb_others_puDown" + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_puDown"        ],"hb_puDown"        + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_bs_fd_puDown"  ],"hb_bs_fd_puDown"  + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_bs_dc_puDown"  ],"hb_bs_dc_puDown"  + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_b0_puDown"     ],"hb_b0_puDown"     + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_bpm_puDown"    ],"hb_bpm_puDown"    + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_lambdab_puDown"],"hb_lambdab_puDown"+ binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_others_puDown" ],"hb_others_puDown" + binned * f"_ch{channel}"  )
+
+        #outputFile.WriteObject(hist_dict["Hb_puDown"        ],"hb_puDown"        + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_bs_327_puDown"        ],"hb_bs_327_puDown"        + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_bs_337_puDown"        ],"hb_bs_337_puDown"        + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_b0_200_puDown"        ],"hb_b0_200_puDown"        + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_b0_210_puDown"        ],"hb_b0_210_puDown"        + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_b0_213_puDown"        ],"hb_b0_213_puDown"        + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_anything_else_puDown" ],"hb_anything_else_puDown" + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_same_mother_puDown" ],"hb_same_mother_puDown" + binned * f"_ch{channel}"  )
+
+
+
+
 
 
       if bs_kin_sys:
@@ -1778,16 +1821,22 @@ def writeShapes(hist_dict, outputFile, binned = False, channel = "placeholder :)
         outputFile.WriteObject(hist_dict["DsStarTau_bsKinUp"     ],"dsStarTau_bsKinUp" + binned * f"_ch{channel}"  )
         outputFile.WriteObject(hist_dict["DsStarMu_bsKinUp"      ],"dsStarMu_bsKinUp"  + binned * f"_ch{channel}"  )
 
-        outputFile.WriteObject(hist_dict["Hb_bs_fd_bsKinUp"      ],"hb_bs_fd_bsKinUp"  + binned * f"_ch{channel}"  )
-        outputFile.WriteObject(hist_dict["Hb_bs_dc_bsKinUp"      ],"hb_bs_dc_bsKinUp"  + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_bs_fd_bsKinUp"      ],"hb_bs_fd_bsKinUp"  + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_bs_dc_bsKinUp"      ],"hb_bs_dc_bsKinUp"  + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_bs_327_bsKinUp"      ],"hb_bs_327_bsKinUp"  + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_bs_337_bsKinUp"      ],"hb_bs_337_bsKinUp"  + binned * f"_ch{channel}"  )
+
 
         outputFile.WriteObject(hist_dict["DsTau_bsKinDown" ]    ,"dsTau_bsKinDown"     + binned * f"_ch{channel}"  )
         outputFile.WriteObject(hist_dict["DsMu_bsKinDown"  ]    ,"dsMu_bsKinDown"      + binned * f"_ch{channel}"  )
         outputFile.WriteObject(hist_dict["DsStarTau_bsKinDown" ],"dsStarTau_bsKinDown" + binned * f"_ch{channel}"  )
         outputFile.WriteObject(hist_dict["DsStarMu_bsKinDown"  ],"dsStarMu_bsKinDown"  + binned * f"_ch{channel}"  )
 
-        outputFile.WriteObject(hist_dict["Hb_bs_fd_bsKinDown"  ],"hb_bs_fd_bsKinDown"  + binned * f"_ch{channel}"  )
-        outputFile.WriteObject(hist_dict["Hb_bs_dc_bsKinDown"  ],"hb_bs_dc_bsKinDown"  + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_bs_fd_bsKinDown"  ],"hb_bs_fd_bsKinDown"  + binned * f"_ch{channel}"  )
+        #outputFile.WriteObject(hist_dict["Hb_bs_dc_bsKinDown"  ],"hb_bs_dc_bsKinDown"  + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_bs_327_bsKinDown"  ],"hb_bs_327_bsKinDown"  + binned * f"_ch{channel}"  )
+        outputFile.WriteObject(hist_dict["Hb_bs_337_bsKinDown"  ],"hb_bs_337_bsKinDown"  + binned * f"_ch{channel}"  )
+
 
       if comb_sys:
         outputFile.WriteObject(hist_dict["Data_sf_pimu_combUp"   ]    ,f"comb_combSys_ch{channel}Up"       + binned * f"_ch{channel}"  )
@@ -1851,44 +1900,47 @@ def writeBinnedDatacard(histos, var, region, digits = 5, blind = False):
   dsStarTauStr  = str(round(histos["DsStarTau"].Integral(), digits))
   dsStarTauStr += " "*(spaces - len(dsStarTauStr))
 
-  #hbStr         = str(round(histos["Hb"].Integral(), digits))
-  #hbStr        += " "*(spaces - len(hbStr))
 
-  hb_bs_fd_Str  = str(round(histos["Hb_bs_fd"].Integral(), digits))
-  hb_bs_fd_Str += " "*(spaces - len(hb_bs_fd_Str))
+  #hb_bs_fd_Str  = str(round(histos["Hb_bs_fd"].Integral(), digits))
+  #hb_bs_fd_Str += " "*(spaces - len(hb_bs_fd_Str))
 
-  hb_bs_dc_Str  = str(round(histos["Hb_bs_dc"].Integral(), digits))
-  hb_bs_dc_Str += " "*(spaces - len(hb_bs_dc_Str))
+  #hb_bs_dc_Str  = str(round(histos["Hb_bs_dc"].Integral(), digits))
+  #hb_bs_dc_Str += " "*(spaces - len(hb_bs_dc_Str))
 
-  hb_bpm_Str  = str(round(histos["Hb_bpm"].Integral(), digits))
-  hb_bpm_Str += " "*(spaces - len(hb_bpm_Str))
+  #hb_bpm_Str  = str(round(histos["Hb_bpm"].Integral(), digits))
+  #hb_bpm_Str += " "*(spaces - len(hb_bpm_Str))
+
+  #hb_b0_Str  = str(round(histos["Hb_b0"].Integral(), digits))
+  #hb_b0_Str += " "*(spaces - len(hb_b0_Str))
+
+  #hb_lambdab_Str  = str(round(histos["Hb_lambdab"].Integral(), digits))
+  #hb_lambdab_Str += " "*(spaces - len(hb_lambdab_Str))
+
+  #hb_others_Str  = str(round(histos["Hb_others"].Integral(), digits))
+  #hb_others_Str += " "*(spaces - len(hb_others_Str))
+
+  hb_bs_327_Str  = str(round(histos["Hb_bs_327"].Integral(), digits))
+  hb_bs_327_Str += " "*(spaces - len(hb_bs_327_Str))
+
+  hb_bs_337_Str  = str(round(histos["Hb_bs_337"].Integral(), digits))
+  hb_bs_337_Str += " "*(spaces - len(hb_bs_337_Str))
+
+  hb_b0_200_Str  = str(round(histos["Hb_b0_200"].Integral(), digits))
+  hb_b0_200_Str += " "*(spaces - len(hb_b0_200_Str))
+
+  hb_b0_210_Str  = str(round(histos["Hb_b0_210"].Integral(), digits))
+  hb_b0_210_Str += " "*(spaces - len(hb_b0_210_Str))
+
+  hb_b0_213_Str  = str(round(histos["Hb_b0_213"].Integral(), digits))
+  hb_b0_213_Str += " "*(spaces - len(hb_b0_213_Str))
+
+  hb_anything_else_Str  = str(round(histos["Hb_anything_else"].Integral(), digits))
+  hb_anything_else_Str += " "*(spaces - len(hb_anything_else_Str))
+
+  #hb_same_mother_Str  = str(round(histos["Hb_same_mother"].Integral(), digits))
+  #hb_same_mother_Str += " "*(spaces - len(hb_same_mother_Str))
 
 
-  #hb_bpm_fd_Str  = str(round(histos["Hb_bpm_fd"].Integral(), digits))
-  #hb_bpm_fd_Str += " "*(spaces - len(hb_bpm_fd_Str))
-
-  #hb_bpm_dc_Str  = str(round(histos["Hb_bpm_dc"].Integral(), digits))
-  #hb_bpm_dc_Str += " "*(spaces - len(hb_bpm_dc_Str))
-  hb_b0_Str  = str(round(histos["Hb_b0"].Integral(), digits))
-  hb_b0_Str += " "*(spaces - len(hb_b0_Str))
-
-  #hb_b0_fd_Str  = str(round(histos["Hb_b0_fd"].Integral(), digits))
-  #hb_b0_fd_Str += " "*(spaces - len(hb_b0_fd_Str))
-
-  #hb_b0_dc_Str  = str(round(histos["Hb_b0_dc"].Integral(), digits))
-  #hb_b0_dc_Str += " "*(spaces - len(hb_b0_dc_Str))
-
-  hb_lambdab_Str  = str(round(histos["Hb_lambdab"].Integral(), digits))
-  hb_lambdab_Str += " "*(spaces - len(hb_lambdab_Str))
-
-  #hb_lambdab_fd_Str  = str(round(histos["Hb_lambdab_fd"].Integral(), digits))
-  #hb_lambdab_fd_Str += " "*(spaces - len(hb_lambdab_fd_Str))
-
-  #hb_lambdab_dc_Str  = str(round(histos["Hb_lambdab_dc"].Integral(), digits))
-  #hb_lambdab_dc_Str += " "*(spaces - len(hb_lambdab_dc_Str))
-
-  hb_others_Str  = str(round(histos["Hb_others"].Integral(), digits))
-  hb_others_Str += " "*(spaces - len(hb_others_Str))
 
 
   combStr       = str(round(histos["comb"].Integral(), digits))  
@@ -1899,13 +1951,20 @@ def writeBinnedDatacard(histos, var, region, digits = 5, blind = False):
           dsTauStr + \
           dsStarMuStr + \
           dsStarTauStr + \
-          hb_bs_fd_Str + \
-          hb_bs_dc_Str + \
-          hb_bpm_Str + \
-          hb_b0_Str + \
-          hb_lambdab_Str + \
-          hb_others_Str + \
+          hb_bs_327_Str + \
+          hb_bs_337_Str + \
+          hb_b0_200_Str + \
+          hb_b0_210_Str + \
+          hb_b0_213_Str + \
+          hb_anything_else_Str + \
           combStr
+          #hb_same_mother_Str + \
+          #hb_bs_fd_Str + \
+          #hb_bs_dc_Str + \
+          #hb_bpm_Str + \
+          #hb_b0_Str + \
+          #hb_lambdab_Str + \
+          #hb_others_Str + \
 
   for line in temp:
     if "HOOK_REGION"            in line: line = line.replace("HOOK_REGION",    str(region))
@@ -1929,7 +1988,17 @@ def writeBinnedDatacard(histos, var, region, digits = 5, blind = False):
 
 def loadHistos(path,channel,i):
 
-  f = ROOT.TFile.Open(f"{path}/histos_{channel}_{i}.root")
+
+  nameChunk = channel
+  if "327" in channel: nameChunk = "Hb_327"
+  if "337" in channel: nameChunk = "Hb_337"
+  if "200" in channel: nameChunk = "Hb_200"
+  if "210" in channel: nameChunk = "Hb_210"
+  if "213" in channel: nameChunk = "Hb_213"
+
+
+
+  f = ROOT.TFile.Open(f"{path}/histos_{nameChunk}_{i}.root")
   
   hists = {}
   #loop over all keys in the root file
@@ -2076,26 +2145,35 @@ for i in range(num_bins+1):
     "DsMu_woHammer",
     "DsStarMu",
     "Hb",
-    "Hb_fd",
-    "Hb_dc",
+    #"Hb_fd",
+    #"Hb_dc",
 
-    "Hb_bs",
-    "Hb_bs_fd",
-    "Hb_bs_dc",
+    #"Hb_bs",
+    #"Hb_bs_fd",
+    #"Hb_bs_dc",
 
-    "Hb_bpm",
-    "Hb_bpm_fd",
-    "Hb_bpm_dc",
+    #"Hb_bpm",
+    #"Hb_bpm_fd",
+    #"Hb_bpm_dc",
 
-    "Hb_b0",
-    "Hb_b0_fd",
-    "Hb_b0_dc",
+    #"Hb_b0",
+    #"Hb_b0_fd",
+    #"Hb_b0_dc",
 
-    "Hb_lambdab",
-    "Hb_lambdab_fd",
-    "Hb_lambdab_dc",
+    #"Hb_lambdab",
+    #"Hb_lambdab_fd",
+    #"Hb_lambdab_dc",
 
-    "Hb_others",
+    #"Hb_others",
+
+    "Hb_bs_327",
+    "Hb_bs_337",
+    "Hb_b0_200",
+    "Hb_b0_210",
+    "Hb_b0_213",
+    "Hb_anything_else",
+    #"Hb_same_mother",
+
     "Data",
     "Data_sf_pimu",
   ]
@@ -2228,7 +2306,8 @@ for i in range(num_bins+1):
         writeThisBin = False #ch0 here has only the purpose of re-defining hammer shapes, no datacard needed
  
         #lifetime
-        for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb_bs_fd","Hb_bs_dc"]:  
+        #for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb_bs_fd","Hb_bs_dc"]:  
+        for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb_bs_327","Hb_bs_337"]:  
           for direc in ["Up", "Down"]:
 
             massYields[ sig + "_" + "bsTau" + direc] = histos_reshuffled[var][ sig + "_" + "bsTau" + direc].Integral()/ histos_reshuffled[var][sig].Integral() 
@@ -2261,7 +2340,9 @@ for i in range(num_bins+1):
         writeThisBin = False #ch0 here has only the purpose of re-defining hammer shapes, no datacard needed
  
         #lifetime
-        for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb","Hb_bs_fd","Hb_bs_dc","Hb_bpm","Hb_b0","Hb_lambdab","Hb_others"]:  
+        #for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb","Hb_bs_fd","Hb_bs_dc","Hb_bpm","Hb_b0","Hb_lambdab","Hb_others"]:  
+        for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb","Hb_bs_327","Hb_bs_337","Hb_b0_200","Hb_b0_210","Hb_b0_213","Hb_anything_else"]:  
+          #for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb","Hb_bs_327","Hb_bs_337","Hb_b0_200","Hb_b0_210","Hb_b0_213","Hb_anything_else", "Hb_same_mother"]:  
           for direc in ["Up", "Down"]:
 
             massYields[ sig + "_" + "pu" + direc] = histos_reshuffled[var][ sig + "_" + "pu" + direc].Integral()/ histos_reshuffled[var][sig].Integral() 
@@ -2293,7 +2374,8 @@ for i in range(num_bins+1):
         writeThisBin = False #ch0 here has only the purpose of re-defining hammer shapes, no datacard needed
  
         #lifetime
-        for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb_bs_fd","Hb_bs_dc"]:  
+        #for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb_bs_fd","Hb_bs_dc"]:  
+        for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb_bs_327","Hb_bs_337"]:  
           for direc in ["Up", "Down"]:
 
             massYields[ sig + "_" + "bsKin" + direc] = histos_reshuffled[var][ sig + "_" + "bsKin" + direc].Integral()/ histos_reshuffled[var][sig].Integral() 
@@ -2384,7 +2466,8 @@ for i in range(num_bins+1):
     if i > 0 and bs_tau_sys and modifyBsTau:
         print("====> Redefining bsTau uncert. shape templates") 
         for direc in ["Up", "Down"]:                                  
-          for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu", "Hb_bs_fd","Hb_bs_dc"]:  
+          #for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu", "Hb_bs_fd","Hb_bs_dc"]:  
+          for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu", "Hb_bs_327","Hb_bs_337"]:  
 
 
             clone       = histos_reshuffled[var][sig + "_" + "bsTau" + direc].Clone()
@@ -2400,7 +2483,9 @@ for i in range(num_bins+1):
     if i > 0 and pu_sys and modifyPU:
         print("====> Redefining pu uncert. shape templates") 
         for direc in ["Up", "Down"]:                                  
-          for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb","Hb_bs_fd","Hb_bs_dc","Hb_bpm","Hb_b0","Hb_lambdab","Hb_others"]:  
+          #for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb","Hb_bs_fd","Hb_bs_dc","Hb_bpm","Hb_b0","Hb_lambdab","Hb_others"]:  
+          for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb","Hb_bs_327","Hb_bs_337","Hb_b0_200","Hb_b0_210","Hb_b0_213","Hb_anything_else"]:  
+            #for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb","Hb_bs_327","Hb_bs_337","Hb_b0_200","Hb_b0_210","Hb_b0_213","Hb_anything_else", "Hb_same_mother"]:  
  
  
             clone       = histos_reshuffled[var][sig + "_" + "pu" + direc].Clone()
@@ -2414,7 +2499,8 @@ for i in range(num_bins+1):
     if i > 0 and bs_kin_sys and modifyBsKin:
         print("====> Redefining bs kin uncert. shape templates") 
         for direc in ["Up", "Down"]:                                  
-          for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb_bs_fd","Hb_bs_dc"]:  
+          #for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb_bs_fd","Hb_bs_dc"]:  
+          for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb_bs_327","Hb_bs_337"]:  
  
             clone       = histos_reshuffled[var][sig + "_" + "bsKin" + direc].Clone()
             clone_int   = clone.Integral() 
