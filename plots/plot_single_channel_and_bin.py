@@ -178,7 +178,7 @@ with open( args.toSave_plots + f"/info.txt", "a") as f:
 #data_selec = " && ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu12_ip6))"
 #data_selec = " && ((mu7_ip4 ==0) && (mu9_ip6==1))"
 #data_selec = " && ((mu7_ip4 != 1) && (mu9_ip6!=1) && (mu12_ip6 == 1))"
-data_selec = " && ((mu7_ip4 == 1))"
+#data_selec = " && ((mu7_ip4 == 1))"
 #data_selec = " && ((mu8_ip3 == 1))"
 #data_selec = " && ((mu8_ip5 == 1))"
 #data_selec = " && ((mu8p5_3p5 == 1))"
@@ -187,7 +187,7 @@ data_selec = " && ((mu7_ip4 == 1))"
 #data_selec = " && ((mu9_ip5 == 1))"
 #data_selec = " && ((mu9_ip6 == 1))"
 #data_selec = " && ((mu12_ip6 == 1))"
-#data_selec = " "
+data_selec = " "
 
 
 #mc_selec  = "&& ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8p5_3p5)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip4==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu10p5_3p5)||(mu12_ip6))"
@@ -196,7 +196,7 @@ data_selec = " && ((mu7_ip4 == 1))"
 #mc_selec = " && ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu12_ip6))"
 #mc_selec = "&& ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu12_ip6))"
 #mc_selec = " && (mu9_ip6 == 1) && (static_cast<int>(event) % 20 >= 10) "
-mc_selec = " && ((mu7_ip4 == 1))"
+#mc_selec = " && ((mu7_ip4 == 1))"
 #mc_selec = " && ((mu8_ip3 == 1))"
 #mc_selec = " && ((mu8_ip5 == 1))"
 #mc_selec = " && ((mu8p5_3p5 == 1))"
@@ -205,7 +205,7 @@ mc_selec = " && ((mu7_ip4 == 1))"
 #mc_selec = " && ((mu9_ip5 == 1))"
 #mc_selec = " && ((mu9_ip6 == 1))"
 #mc_selec  = " && ((mu12_ip6 == 1))"
-#mc_selec  = " "
+mc_selec  = " "
 
 ##############################
 # Load chain into RDataFrame #
@@ -273,7 +273,7 @@ class selections:
     self.hb_b0_200        = selec + mc_selec + " && (gen_sig == 200) && (gen_match_success ==1)  && (gen_same_mother == 1)"
     self.hb_b0_210        = selec + mc_selec + " && (gen_sig == 210) && (gen_match_success ==1)  && (gen_same_mother == 1)"
     self.hb_b0_213        = selec + mc_selec + " && (gen_sig == 213) && (gen_match_success ==1)  && (gen_same_mother == 1)"
-    self.hb_anything_else = selec + mc_selec + " && (gen_sig > 11) && (gen_sig != 327) && (gen_sig != 337) && (gen_sig != 200) && (gen_sig != 210) && (gen_sig == 213) &&  (gen_match_success ==1)  && (gen_same_mother == 1)"
+    self.hb_anything_else = selec + mc_selec + " && (gen_sig > 11) && (gen_sig != 327) && (gen_sig != 337) && (gen_sig != 200) && (gen_sig != 210) && (gen_sig != 213) &&  (gen_match_success ==1)  && (gen_same_mother == 1)"
     #self.hb_same_mother   = selec + mc_selec + " && (gen_match_success ==1)  && (gen_same_mother != 1)"
 
 
@@ -527,14 +527,14 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
   total_w_str = ""
 
   if (mc and not ff_central):
-    #total_w_str = "trigger_sf"
-    total_w_str = ""
+    total_w_str = "trigger_sf"
+    #total_w_str = ""
 
   if (mc and ff_central):
 
     central_av = averages[ "central_w_" + mc]
-    #total_w_str = f"trigger_sf * central_w / {central_av}"
-    total_w_str = f"central_w / {central_av}"
+    total_w_str = f"trigger_sf * central_w / {central_av}"
+    #total_w_str = f"central_w / {central_av}"
 
   if (sf_weights and not sf_weights2):
     total_w_str = "sf_weights"
@@ -586,48 +586,6 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
   kPiPi_m_wrong_corr = f"( ({k2_mu_charge} < 0) * kPiPi_m_k2_wrong + ({k1_mu_charge} < 0) * kPiPi_m_k1_wrong)"
   kPi_m_wrong_corr   = f"( ({k2_mu_charge} < 0) * kPi_m_k2_wrong   + ({k1_mu_charge} < 0) * kPi_m_k1_wrong  )"
 
-
-  #if mc :
-  #  if total_w_str != "":
-  #    total_w_str += f"* ( 0.9 * (mu_pt < 9.0) + 1.05 * ((mu_pt >= 9.0) && (mu_pt<12.0)) + 1.1 *(mu_pt>=12.0) )"#linear tilt  
-  #  else:
-  #    total_w_str += f"( 0.9 * (mu_pt < 9.0) + 1.05 * ((mu_pt >= 9.0) && (mu_pt<12.0)) + 1.1 * (mu_pt>=12.0) )" #linear tilt
-  #  print(f"====> tilting combinatorial by applying weight {total_w_str}")
-
-
-
-  ## Tilt mass shape of combinatorial --> weights that change along y
-  ## This is a per event weights! Change along y, needs to be applied for all variables
-  if comb:
-
-    
-    y0 = n0_exp * np.exp(tau * m0) 
-    y1 = n0_exp * np.exp(tau * m1) 
-
-    y0_new = y0 - tilt * y0
-    y1_new = y1 + tilt * y1
-
-    #define a linear function, not tilted
-    a  = (y1 - y0) / (m1 - m0)
-    b  = y0 - a * m0
-
-    #define a linear function, tilted
-    a_new  = (y1_new - y0_new) / (m1 - m0)
-    b_new  = y0_new - a_new * m0
-
-    mC = (m0+m1)/2
-
-    if total_w_str != "":
-      total_w_str += f"* (1.0 + {tilt} * (phiPi_m - {mC})/({m1} - {m0}))"
-      #total_w_str += f"* (1.0 + 0.0 * (phiPi_m - {mC})/({m1} - {m0}))"
-
-    else:
-      total_w_str += f" (1.0 + {tilt} * (phiPi_m - {mC})/({m1} - {m0}))"
-      #total_w_str += f" (1.0 + 0.0 * (phiPi_m - {mC})/({m1} - {m0}))"
-
-    print(f"====> tilting combinatorial by applying weight {total_w_str}")
-    
-  #correct q2_coll with scaled 4 momentum 
 
   def p4_corr(px, py, pz, mass, scale):
  
@@ -720,7 +678,7 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
       #model = special_models_score2[var + f"_bin{region}" ]
       #model = special_models_cmsweek[var + f"_bin{region}" ]
 
-      #model = special_models_class[var + f"_bin{region}" ]
+      model = special_models_class[var + f"_bin{region}" ]
       print(var + f"_bin{region}")
       print(model)
       
@@ -744,6 +702,7 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
         combFolder="01_09_2026_12_42_31" 
         combFolder="27_10_2026_19_37_40" 
         combFolder="29_11_2026_12_21_33" 
+        combFolder="01_12_2026_09_58_17" 
 
         #with open(f"/work/pahwagne/RDsTools/corrections/combinatorial/{combFolder}/combSys/comb_sys_weights_up_{var}_ch{region}.json"  ,"r") as f:
         with open(f"/work/pahwagne/RDsTools/corrections/combinatorial/{combFolder}/combSys/comb_sys_weights_up_{var}_ch0.json"  ,"r") as f:
@@ -1040,15 +999,6 @@ with open(f"{args.toSave_plots}/normalization_parameters.json", "r") as f:
   norm_params = json.load(f)
   print(f" ====> JSON file loaded: {norm_params}")
 
-global tau, n0_exp 
-tau    = norm_params["tau"]
-n0_exp = norm_params["n0_exp"]
-m0     = norm_params["m0"]
-m1     = norm_params["m1"]
-#y0     = norm_params["y0"]
-#y1     = norm_params["y1"]
-tilt   = norm_params["tilt"]
-
 #make this a class 
 selec = selections(args.selection)
 
@@ -1204,7 +1154,7 @@ if args.channel == "Data":
   saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Data_{args.bin}.root")
 
 if args.channel == "Data_sf_pimu":
-  histo1d       = createHistos(args.data_selection,  rdfDataSf ,  sf_weights = bdt, sf_weights2 = bdt2,            region = args.bin, comb = "comb", combSys = False)
+  histo1d       = createHistos(args.data_selection,  rdfDataSf ,  sf_weights = bdt, sf_weights2 = bdt2,            region = args.bin, comb = "comb", combSys = True)
   saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Data_sf_pimu_{args.bin}.root")
 
 

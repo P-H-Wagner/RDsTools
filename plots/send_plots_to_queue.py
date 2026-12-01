@@ -117,18 +117,13 @@ if args.model:
   print(f"====> Overwriting nn model, using: {args.model} instead")
   nn_model = args.model
 
-tilt = 0.12
-if args.tilt:
-  tilt = float(args.tilt)
-  print(f"====> Overwriting tilt to {tilt}")
-
 
 d_plus_window = 0.06
 lambda_window = 0.06
 
 #check charge between kaon and muon
-k1_mu_charge = f"(k1_charge * mu_charge)"
-k2_mu_charge = f"(k2_charge * mu_charge)"
+k1_pi_charge = f"(k1_charge * pi_charge)"
+k2_pi_charge = f"(k2_charge * pi_charge)"
 
 d_plus_k1_wrong     = f"fabs(kPiPi_m_k1_wrong - 1.869)"
 d_plus_k2_wrong     = f"fabs(kPiPi_m_k2_wrong - 1.869)"
@@ -232,7 +227,7 @@ with open( toSave_plots + f"/info.txt", "a") as f:
 
 #data_selec = "&& ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8p5_3p5)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip4==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu10p5_3p5)||(mu12_ip6))"
 #data_selec = "&& ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip4==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu12_ip6))"
-data_selec = " && ((mu7_ip4 == 1))"
+#data_selec = " && ((mu7_ip4 == 1))"
 #data_selec = " && ((mu8_ip3 == 1))"
 #data_selec = " && ((mu8_ip5 == 1))"
 #data_selec = " && ((mu8p5_3p5 == 1))"
@@ -242,14 +237,14 @@ data_selec = " && ((mu7_ip4 == 1))"
 #data_selec = " && ((mu9_ip5 == 1))"
 #data_selec = " && ((mu9_ip6 == 1))"
 #data_selec = " && ((mu12_ip6 == 1))"
-#data_selec = " "
+data_selec = " "
 
 #mc_selec  = "&& ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8p5_3p5)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip4==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu10p5_3p5)||(mu12_ip6))"
 #mc_selec = "&& ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip4==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu12_ip6))"
 #mc_selec = "&& ((mu7_ip4 == 1)||(mu8_ip3==1)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu12_ip6))"
 #mc_selec = " && ((mu7_ip4 != 1) && (mu9_ip6==1))"
 #mc_selec = " && (mu9_ip6 == 1) && (static_cast<int>(event) % 20 >= 10) "
-mc_selec = " && ((mu7_ip4 == 1))"
+#mc_selec = " && ((mu7_ip4 == 1))"
 #mc_selec = " && ((mu8_ip3 == 1))"
 #mc_selec = " && ((mu8_ip5 == 1))"
 #mc_selec = " && ((mu8p5_3p5 == 1))"
@@ -258,7 +253,7 @@ mc_selec = " && ((mu7_ip4 == 1))"
 #mc_selec = " && ((mu9_ip5 == 1))"
 #mc_selec = " && ((mu9_ip6 == 1))"
 #mc_selec  = " && ((mu12_ip6 == 1))"
-#mc_selec   = " "
+mc_selec   = " "
 
 # set the to be splitter variable and binning
 split   = "cosMuW_lhcb_alt"
@@ -288,66 +283,66 @@ mass_full   = " (phiPi_m > 0) " #just need smth to avoid parsing errors of && &&
 ################################################
 ## BINNING IN AN
 ################################################
-#
-### for hammer
-#binning_str.append( mass_full                                                                                                        ); fitted_vars[0]  = "phiPi_m";
-#
-## comb control region
-#binning_str.append( mass_sb_left                                                                                                     ); fitted_vars[1]  = "phiPi_m";
-#binning_str.append( mass_sb_right                                                                                                    ); fitted_vars[2]  = "phiPi_m";
-#
-## comb control region
-#binning_str.append( "(class==2)" + mass_center ); fitted_vars[3]   ="score2";
-#binning_str.append( "(class==3)" + mass_center ); fitted_vars[4]   ="score3";
-#binning_str.append( "(class==4)" + mass_center ); fitted_vars[5]   ="score4";
-##binning_str.append( "(class==5)" + mass_center ); fitted_vars[5]   ="q2_coll";
-#
-##mass regions 
-#m1 = " &&   (phiPi_m > 1.955) && (phiPi_m < 1.98)"
-#m2 = " && (((phiPi_m > 1.94)  && (phiPi_m < 1.955)) || ((phiPi_m > 1.98) && (phiPi_m < 2.0 ))) "
-#m3 = " && (((phiPi_m > 1.92)  && (phiPi_m < 1.94))  || ((phiPi_m > 2.0)  && (phiPi_m < 2.02))) "
-#m3_left  = " && ((phiPi_m > 1.92)  && (phiPi_m < 1.94)) "
-#m3_right = " && ((phiPi_m > 2.0)  && (phiPi_m < 2.02)) "
-#
-##tau
-#binning_str.append( "(class==0)" + m1 + "&& (q2_coll >= 0)   && (q2_coll < 8)  " + mass_center ); fitted_vars[6]   ="score0";
-#binning_str.append( "(class==0)" + m1 + "&& (q2_coll >= 8)   && (q2_coll < 10) " + mass_center ); fitted_vars[7]   ="score0";
-#binning_str.append( "(class==0)" + m1 + "&& (q2_coll >= 10)  && (q2_coll < 12) " + mass_center ); fitted_vars[8]   ="score0";
-#
-#binning_str.append( "(class==0)" + m2 + "&& (q2_coll >= 0)   && (q2_coll < 8) " + mass_center ); fitted_vars[9]    ="score0";
-#binning_str.append( "(class==0)" + m2 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[10]    ="score0";
-##binning_str.append( "(class==0)" + m2 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[10]   ="score0";
-#
-##binning_str.append( "(class==0)" + m3 + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[11]   ="score0";
-#binning_str.append( "(class==0)" + m3_left  + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[11]   ="score0";
-##binning_str.append( "(class==0)" + m3_right + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[12]   ="score0";
-##binning_str.append( "(class==0)" + m3 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[12]   ="score0";
-##binning_str.append( "(class==0)" + m3 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[13]   ="score0";
-#
-#
-##tau star
-#binning_str.append( "(class==1)" + m1 + "&& (q2_coll >= 0)   && (q2_coll < 8) " + mass_center ); fitted_vars[12]   = "score1";
-#binning_str.append( "(class==1)" + m1 + "&& (q2_coll >= 8)   && (q2_coll < 10)" + mass_center ); fitted_vars[13]   = "score1" ;# "score1";
-#binning_str.append( "(class==1)" + m1 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[14]   = "score1" ;# "score1";
-#
-#binning_str.append( "(class==1)" + m2 + "&& (q2_coll >= 0)   && (q2_coll < 8) " + mass_center ); fitted_vars[15]   = "score1" ;# "score1";
-#binning_str.append( "(class==1)" + m2 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[16]   = "score1" ;# "score1";
-##binning_str.append( "(class==1)" + m2 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[19]   = "score1" ;# "score1";
-#
-##binning_str.append( "(class==1)" + m3 + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[17]   = "score1" ;# "score1";
-#binning_str.append( "(class==1)" + m3_left  + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[17]   = "score1" ;# "score1";
-##binning_str.append( "(class==1)" + m3_right + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[19]   = "score1" ;# "score1";
-##binning_str.append( "(class==1)" + m3 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[19]   = "score1" ;# "score1";
-##binning_str.append( "(class==1)" + m3 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[22]   = "score1" ;# "score1";
-################################################
 
-for b in binning:
- 
-  # b is a list
-  #binning_str.append( f"( {split} > {b[0]} ) && ( {split} < {b[1]} )" + sr_string)  
-  #binning_str.append( f"( {split} > {b[0]} ) && ( {split} < {b[1]} )" + sb_string)  
-  #binning_str.append( f"( {split} > {b[0]} ) && ( {split} < {b[1]} )" + mass_center)  
-  binning_str.append( f"( {split} > {b[0]} ) && ( {split} < {b[1]} )" )  
+## for hammer
+binning_str.append( mass_full                                                                                                        ); fitted_vars[0]  = "phiPi_m";
+
+# comb control region
+binning_str.append( mass_sb_left                                                                                                     ); fitted_vars[1]  = "phiPi_m";
+binning_str.append( mass_sb_right                                                                                                    ); fitted_vars[2]  = "phiPi_m";
+
+# comb control region
+binning_str.append( "(class==2)" + mass_center ); fitted_vars[3]   ="score2";
+binning_str.append( "(class==3)" + mass_center ); fitted_vars[4]   ="score3";
+binning_str.append( "(class==4)" + mass_center ); fitted_vars[5]   ="score4";
+#binning_str.append( "(class==5)" + mass_center ); fitted_vars[5]   ="q2_coll";
+
+#mass regions 
+m1 = " &&   (phiPi_m > 1.955) && (phiPi_m < 1.98)"
+m2 = " && (((phiPi_m > 1.94)  && (phiPi_m < 1.955)) || ((phiPi_m > 1.98) && (phiPi_m < 2.0 ))) "
+m3 = " && (((phiPi_m > 1.92)  && (phiPi_m < 1.94))  || ((phiPi_m > 2.0)  && (phiPi_m < 2.02))) "
+m3_left  = " && ((phiPi_m > 1.92)  && (phiPi_m < 1.94)) "
+m3_right = " && ((phiPi_m > 2.0)  && (phiPi_m < 2.02)) "
+
+#tau
+binning_str.append( "(class==0)" + m1 + "&& (q2_coll >= 0)   && (q2_coll < 8)  " + mass_center ); fitted_vars[6]   ="score0";
+binning_str.append( "(class==0)" + m1 + "&& (q2_coll >= 8)   && (q2_coll < 10) " + mass_center ); fitted_vars[7]   ="score0";
+binning_str.append( "(class==0)" + m1 + "&& (q2_coll >= 10)  && (q2_coll < 12) " + mass_center ); fitted_vars[8]   ="score0";
+
+binning_str.append( "(class==0)" + m2 + "&& (q2_coll >= 0)   && (q2_coll < 8) " + mass_center ); fitted_vars[9]    ="score0";
+binning_str.append( "(class==0)" + m2 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[10]    ="score0";
+#binning_str.append( "(class==0)" + m2 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[10]   ="score0";
+
+#binning_str.append( "(class==0)" + m3 + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[11]   ="score0";
+binning_str.append( "(class==0)" + m3_left  + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[11]   ="score0";
+#binning_str.append( "(class==0)" + m3_right + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[12]   ="score0";
+#binning_str.append( "(class==0)" + m3 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[12]   ="score0";
+#binning_str.append( "(class==0)" + m3 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[13]   ="score0";
+
+
+#tau star
+binning_str.append( "(class==1)" + m1 + "&& (q2_coll >= 0)   && (q2_coll < 8) " + mass_center ); fitted_vars[12]   = "score1";
+binning_str.append( "(class==1)" + m1 + "&& (q2_coll >= 8)   && (q2_coll < 10)" + mass_center ); fitted_vars[13]   = "score1" ;# "score1";
+binning_str.append( "(class==1)" + m1 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[14]   = "score1" ;# "score1";
+
+binning_str.append( "(class==1)" + m2 + "&& (q2_coll >= 0)   && (q2_coll < 8) " + mass_center ); fitted_vars[15]   = "score1" ;# "score1";
+binning_str.append( "(class==1)" + m2 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[16]   = "score1" ;# "score1";
+#binning_str.append( "(class==1)" + m2 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[19]   = "score1" ;# "score1";
+
+#binning_str.append( "(class==1)" + m3 + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[17]   = "score1" ;# "score1";
+binning_str.append( "(class==1)" + m3_left  + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[17]   = "score1" ;# "score1";
+#binning_str.append( "(class==1)" + m3_right + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[19]   = "score1" ;# "score1";
+#binning_str.append( "(class==1)" + m3 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[19]   = "score1" ;# "score1";
+#binning_str.append( "(class==1)" + m3 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[22]   = "score1" ;# "score1";
+###############################################
+
+#for b in binning:
+# 
+#  # b is a list
+#  #binning_str.append( f"( {split} > {b[0]} ) && ( {split} < {b[1]} )" + sr_string)  
+#  #binning_str.append( f"( {split} > {b[0]} ) && ( {split} < {b[1]} )" + sb_string)  
+#  #binning_str.append( f"( {split} > {b[0]} ) && ( {split} < {b[1]} )" + mass_center)  
+#  binning_str.append( f"( {split} > {b[0]} ) && ( {split} < {b[1]} )" )  
 
 
 ##overwrite
@@ -818,14 +813,14 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
   total_w_str = ""
 
   if (mc and not ff_central):
-    #total_w_str = "trigger_sf"
-    total_w_str = ""
+    total_w_str = "trigger_sf"
+    #total_w_str = ""
   
   if (mc and ff_central):
 
     central_av = averages[ "central_w_" + mc]
-    #total_w_str = f"trigger_sf * central_w / {central_av}"
-    total_w_str = f"central_w / {central_av}"
+    total_w_str = f"trigger_sf * central_w / {central_av}"
+    #total_w_str = f"central_w / {central_av}"
  
   if (sf_weights and not sf_weights2):
     total_w_str = "sf_weights"
@@ -869,49 +864,6 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
   mass_shifted_smeared = f"(run==1) * 0.9995 * smear * phiPi_m + (run!=1) * phiPi_m"
   #mass_expr    = f"(run==1) * 0.9995 * phiPi_m + (run!=1) * phiPi_m"
 
-  # Tilt mass shape of combinatorial --> weights that change along y
-  # This is a per event weights! Change along y, needs to be applied for all variables
-
-  #if mc :
-
-  #  if total_w_str != "": 
-  #    total_w_str += f"* ( 0.9 * (mu_pt < 9.0) + 1.05 * (mu_pt >= 9.0) )"#linear tilt  
-
-  #  else:
-  #    total_w_str += f"( 0.9 * (mu_pt < 9.0) + 1.05 * (mu_pt >= 9.0) )" #linear tilt
-
-  #  print(f"====> tilting combinatorial by applying weight {total_w_str}")
-
-
-
-  if comb:
-
-    y0 = n0_exp * np.exp(tau * m0) 
-    y1 = n0_exp * np.exp(tau * m1) 
-
-    y0_new = y0 - tilt * y0 
-    y1_new = y1 + tilt * y1 
-
-
-    #define a linear function, not tilted
-    a  = (y1 - y0) / (m1 - m0)
-    b  = y0 - a * m0
-
-    #define a linear function, tilted
-    a_new  = (y1_new - y0_new) / (m1 - m0)
-    b_new  = y0_new - a_new * m0
-
-    mC = (m0 + m1)/2
-
-    if total_w_str != "": 
-      total_w_str += f"* (1.0 + {tilt} * (phiPi_m - {mC})/({m1} - {m0}))"#linear tilt  
-      #total_w_str += f"* (1.0 + 0.0 * (phiPi_m - {mC})/({m1} - {m0}))"#linear tilt  
-
-    else:
-      total_w_str += f"(1.0 + {tilt} * (phiPi_m - {mC})/({m1} - {m0}))" #linear tilt
-      #total_w_str += f"(1.0 + 0.0 * (phiPi_m - {mC})/({m1} - {m0}))" #linear tilt
-
-    print(f"====> tilting combinatorial by applying weight {total_w_str}")
 
   ##dxy_err_expr = f"(run==1) * 1.00 * dxy_mu_err_pv + (run!=1) * dxy_mu_err_pv"
   ##dxy_sig_expr = f" dxy_mu_pv / dxy_mu_err_pv_corr "
@@ -1023,11 +975,11 @@ def createBinnedPlots(splitter, regions, discriminator, controlPlotsHighMass = N
 
 
   
-  right_sign += f"&& (({k2_mu_charge} < 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_mu_charge} < 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
-  right_sign += f"&& (({k2_mu_charge} < 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_mu_charge} < 0) * ({lambda_k1_wrong} > {lambda_window})) "
+  right_sign += f"&& (({k2_pi_charge} > 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_pi_charge} > 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
+  right_sign += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) "
 
-  pimu_wrong += f"&& (({k2_mu_charge} > 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_mu_charge} > 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
-  pimu_wrong += f"&& (({k2_mu_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_mu_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) "
+  pimu_wrong += f"&& (({k2_pi_charge} > 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_pi_charge} > 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
+  pimu_wrong += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) "
 
 
 
@@ -1040,36 +992,13 @@ def createBinnedPlots(splitter, regions, discriminator, controlPlotsHighMass = N
   # define signal region and sidebands :)
   mlow,   mhigh,   mlow2,   mhigh2,   mlow3,   mhigh3,   signalRegion,   anti_signalRegion,   leftSB,   rightSB   = getRegions(sigma)
 
-  #################################
-  ## prepare background tilting   #
-  #################################
-  ##fill this to extract the shape 
-  #print("#########\n Comb (PiMu) \n#########\n")
-
-  #score_cut = ""
-  selec_M_Data_sf_pimu_dummy = createHistos(  baseline + data_selec + pimu_wrong +score_cut   ,    rdfDataSf       , variables= ["phiPi_m"], sf_weights = bdt, sf_weights2 = bdt2) 
-
-
-  global tau, n0_exp, m0, m1
-  ##global m0, m1, y0, y1
-
-  tau       = getExp(selec_M_Data_sf_pimu_dummy["phiPi_m"].Clone(), mlow, mhigh, mlow2, mhigh2, mlow3, mhigh3, "phiPi_m", 1.91, 2.028)
-  ntot_pimu = selec_M_Data_sf_pimu_dummy["phiPi_m"].Integral() 
   m0 = models["phiPi_m"][0].fXLow
   m1 = models["phiPi_m"][0].fXUp
-
-  ##m0 = selec_M_Data_sf_pimu_dummy["phiPi_m"].GetPtr().GetBinCenter(1) #first bin center
-  ##m1 = selec_M_Data_sf_pimu_dummy["phiPi_m"].GetPtr().GetBinCenter(selec_M_Data_sf_pimu_dummy["phiPi_m"].GetPtr().GetNbinsX()) #last bin center
-  ##y0 = selec_M_Data_sf_pimu_dummy["phiPi_m"].GetBinContent(1)
-  ##y1 = selec_M_Data_sf_pimu_dummy["phiPi_m"].GetBinContent(selec_M_Data_sf_pimu_dummy["phiPi_m"].GetPtr().GetNbinsX())
-
- 
-  #calculate n0_exp for f(x) = n0_exp * e^(tau*mass) 
-  n0_exp    = ntot_pimu * tau / (np.exp(tau * m1) - np.exp(tau * m0) )
 
   ################################
   # Fit the Ds mass for signflip #
   ################################
+
 
   # We fit the Ds mass on the most general region (just apply the baseline selection) 
   # and get form it the ratio of yields.
@@ -1125,7 +1054,7 @@ def createBinnedPlots(splitter, regions, discriminator, controlPlotsHighMass = N
 
   #fill this using event weights
   print("#########\n Comb (PiMu) \n#########\n")
-  selec_M_Data_sf_pimu = createHistos(  baseline + data_selec + pimu_wrong +score_cut   ,    rdfDataSf    , variables= ["phiPi_m"], sf_weights = bdt, sf_weights2 = bdt2, comb = "applyWeight" ) 
+  selec_M_Data_sf_pimu = createHistos(  baseline + data_selec + pimu_wrong +score_cut + low_mass,    rdfDataSf    , variables= ["phiPi_m"], sf_weights = bdt, sf_weights2 = bdt2, comb = "applyWeight" ) 
 
 
   pimu_prefit = selec_M_Data_sf_pimu["phiPi_m"].Clone().Integral() 
@@ -1253,14 +1182,6 @@ def createBinnedPlots(splitter, regions, discriminator, controlPlotsHighMass = N
     "scale_pimu_blind"      : scale_pimu_blind,
     "scale_rest"            : scale_rest,
     "scale_rest_blind"      : scale_rest_blind,
-    "tau"                   : tau,
-    "n0_exp"                : n0_exp,
-    "m0"                    :m0,
-    "m1"                    :m1,
-    #"y0"                    :y0,
-    #"y1"                    :y1,
-    "tilt"                  :tilt,
-
     "hb_ratio_massfit": hb_ratio_massfit,
     "hb_scale_massfit": hb_scale_massfit,
     #"trigger"         : trigger,
