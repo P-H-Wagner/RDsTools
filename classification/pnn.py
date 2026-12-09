@@ -1,0 +1,1666 @@
+from concurrent.futures import ProcessPoolExecutor
+import pdb
+import numpy as np
+import pandas as pd
+from glob import glob
+import matplotlib.pyplot as plt
+import sys
+import os
+import glob
+import time
+import ROOT
+import json 
+import tensorflow as tf
+from tensorflow import keras
+from sklearn.metrics import roc_auc_score, roc_curve
+from datetime import datetime
+import argparse
+from root_numpy import tree2array
+import random
+
+sys.path.append(os.path.abspath("/work/pahwagne/RDsTools/help"))
+from helper import *
+
+ROOT.gStyle.SetOptStat(0)
+ROOT.gStyle.SetOptTitle(0)
+
+#################################################
+# Logic: sign-flip parametric NN (pNN)          #
+#                                               #
+# 1) We train wrong vs right sign data in the   #
+#    phiPi_m sidebands (no Ds there).           #
+# 2) phiPi_m is an INPUT of the NN: the score   #
+#    is smooth in the mass, so it can be used   #
+#    under the Ds peak, where we never trained. #
+# 3) Signal-like MC in the sidebands is         #
+#    subtracted from the right sign (negative   #
+#    weights): the NN learns the combinatorial. #
+# 4) Weight for wrong sign: p/(1-p) * prior,    #
+#    capped at 20.                              #
+# 5) 5 folds (event % 5): every event gets its  #
+#    weight from the model which did not see it.#
+# 6) Validation: calibration in phiPi_m, closure#
+#    in the near sidebands, weight distribution.#
+#################################################
+
+
+# Set: export PYTHONNOUSERSITE=1 when running on CPU with cpu_bdt environment! (needs tensorflow / keras)
+
+parser = argparse.ArgumentParser()
+parser.add_argument('-d', '--debug'  , action='store_true' )
+parser.add_argument('-m', '--model'  )
+parser.add_argument('-p', '--pnn'    ) # folder of an earlier pNN training: no training, only weights and plots
+parser.add_argument('--norm'         , action='store_true' ) # fit phiPi_m to get s_mc and lambda_hb (use with -p)
+parser.add_argument('--fixshape'     , action='store_true' ) # norm fit: no mass shift / resolution scaling of the MC peak
+args = parser.parse_args()
+
+#ipython -i bdt_trainer_pnn.py -- --debug
+#
+# Workflow for the MC normalisation:
+#   1) python3 bdt_trainer_pnn.py                 with subtract_mc = False    -> first pNN in folder <dt>
+#   2) python3 bdt_trainer_pnn.py -p <dt> --norm                               -> prints s_mc and lambda_hb
+#   3) paste s_mc and lambda_hb below, subtract_mc = True, train again        -> final pNN
+
+debug = False
+if args.debug: debug = args.debug
+if args.model: nn_model = args.model
+
+# Load datasets 
+chain = ROOT.TChain("tree")
+
+data_path_ws = []
+data_path_rs = []
+
+
+##################################
+# Load RS and WS data            #
+##################################
+
+
+for f in split_by_parts["data_bph1"]:
+
+  f_wrong = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/with_iso/{f}WS_fullBPark/*"
+  f_right = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/with_iso/{f}_fullBPark/*"
+
+  data_path_ws.append(f_wrong) 
+  print(f"appending: {f_wrong}")
+  data_path_rs.append(f_right) 
+  print(f"appending: {f_right}")
+
+#for f in split_by_parts["data_bph2"]:
+#  data_path.append(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/with_iso/{f}_fullBPark/*") 
+
+
+##################################
+# Load MC to subtract from RS    #
+##################################
+
+mc_path_sig = []
+mc_path_hb  = []
+
+for f in sig_flatNanos:
+  mc_path_sig.append(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/with_iso/{f}_fullBPark/*")
+  print(f"appending MC: {mc_path_sig[-1]}")
+
+for f in hb_flatNanos:
+  mc_path_hb.append(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/with_iso/{f}_fullBPark/*")
+  print(f"appending MC: {mc_path_hb[-1]}")
+
+
+#date time
+now = datetime.now()
+dt  = now.strftime("%d_%m_%Y_%H_%M_%S")
+
+
+#######################################
+# MC Normalization                    #
+#######################################
+
+# MC subtraction: normalisation of the MC to the data (from the template fit)
+s_mc          = None     # TODO: scale of the signal MC
+lambda_hb     = None     # TODO: scale of the Hb MC, relative to the signal MC
+subtract_mc   = True     # set to False for a first test without MC subtraction
+
+with open(f"/work/pahwagne/RDsTools/hammercpp/development_branch/weights/{averageWeightsYaml}/average_weights.yaml","r") as f:
+  averages = yaml.safe_load(f)
+
+av_dsmu      = averages["central_w_dsmu"]
+av_dstau     = averages["central_w_dstau"]
+av_dsstarmu  = averages["central_w_dsstarmu"]
+av_dsstartau = averages["central_w_dsstartau"]
+
+#create a string to get the average weight
+central_av = f"(gen_sig==0) * {av_dsmu} + (gen_sig==1) * {av_dstau} + (gen_sig==10) * {av_dsstarmu} + (gen_sig==11) * {av_dssstartau}"
+
+sig_weight    = f"central_w * trigger_sf * w_pu / {central_av}"      
+hb_weight     = "trigger_sf * w_pu "      
+
+if subtract_mc and not args.pnn:
+  if s_mc is None or lambda_hb is None:
+    sys.exit("Set s_mc and lambda_hb, or set subtract_mc = False")
+
+#######################################
+# pNN settings                        #
+#######################################
+
+
+n_folds       = 5        # fold of an event = event % 5
+w_max         = 20.0     # maximum weight
+val_fraction  = 0.1      # fraction of the training events used for the early stopping
+max_per_class = 2000000  # use at most this many wrong / right sign events in the training
+max_mc        = 1000000  # use at most this many events per MC sample
+
+width         = 256      # neurons per hidden layer (6 hidden layers)
+epochs        = 60
+patience      = 6        # early stopping: stop after 6 epochs without improvement
+lr            = 1e-3     # learning rate
+wd            = 1e-4     # weight decay
+batch_size    = 4096
+
+norm_bin      = 2.5      # MeV, bin width of the normalisation fit
+
+#######################################
+# Load the dataframe                  #
+#######################################
+
+def load_one_file(name, branches, selection):
+
+    f = ROOT.TFile.Open(name)
+    tree_obj = f.Get("tree")
+
+    arr = tree2array(tree_obj, selection=selection, branches=branches)
+    df = pd.DataFrame(arr)
+    print(name, df.shape, f"{df.memory_usage(deep=True).sum()/1024**3:.2f} GB")
+
+    f.Close()
+    del arr
+
+    return df
+
+# top-level helper
+def load_file_for_pool(fn_br_sel):
+    fn, branches, selection = fn_br_sel
+    return load_one_file(fn, branches, selection)
+
+
+def getDf(path, branches = None, selection = None, debug = None):
+
+  print("Start loading df...")
+
+  if isinstance(path,list):
+    files = []
+    for p in path:
+      files += glob.glob(p)
+  else:
+    files = glob.glob(path)
+
+  if debug:
+    print("Loading less files for debugging...")
+    files = files[:10]
+    print(files)
+
+  dfs = []
+  batch_size = 50
+
+  with ProcessPoolExecutor(max_workers=4) as exe:
+
+      for i in range(0, len(files), batch_size):
+
+          batch_files = files[i:i+batch_size]
+          args = [(fn, branches, selection) for fn in batch_files]
+
+          results = list(exe.map(load_file_for_pool, args))
+
+          dfs.append(pd.concat(results, ignore_index=True))
+
+          del results
+          import gc
+          gc.collect()
+
+          print(f"Loaded {min(i+batch_size, len(files))}/{len(files)} files")
+
+  df = pd.concat(dfs, ignore_index=True)
+  # no random subsampling here: it is done in the training sample (max_per_class)
+
+  del dfs
+  gc.collect()
+
+  return df
+
+#######################################
+# Define signal regions and sidebands #
+#######################################
+
+# All regions in m(KKpi) - m(Ds):
+#
+#   training sidebands:  -220 to -138 MeV,  -60 to -35 MeV,  +35 to +60 MeV,  +62 to +185 MeV
+#   window:              -60  to +60  MeV  (loaded, but only used for the validation, never trained on)
+#
+# -138 to -60 MeV is never used: the D+ -> phi pi peak sits there.
+
+sb1    = f"(({dsMass_ - 0.220} < phiPi_m) && (phiPi_m < {dsMass_ - 0.138}))"
+sb2    = f"(({dsMass_ - 0.060} < phiPi_m) && (phiPi_m < {dsMass_ - 0.035}))"
+sb3    = f"(({dsMass_ + 0.035} < phiPi_m) && (phiPi_m < {dsMass_ + 0.060}))"
+sb4    = f"(({dsMass_ + 0.062} < phiPi_m) && (phiPi_m < {dsMass_ + 0.185}))"
+window = f"(({dsMass_ - 0.060} < phiPi_m) && (phiPi_m < {dsMass_ + 0.060}))"
+
+training_sidebands = f"({sb1} || {sb2} || {sb3} || {sb4})"
+loaded_region      = f"({sb1} || {sb2} || {sb3} || {sb4} || {window})"
+
+
+# The same regions for the dataframes (dm in MeV)
+
+def getDm(df):
+  # m(KKpi) - m(Ds) in MeV
+  return (df["phiPi_m"].values - dsMass_) * 1000.
+
+def isTrainingSideband(df):
+  dm  = getDm(df)
+  sb1 = (dm > -220) & (dm < -138)
+  sb2 = (dm >  -60) & (dm <  -35)
+  sb3 = (dm >   35) & (dm <   60)
+  sb4 = (dm >   62) & (dm <  185)
+  return sb1 | sb2 | sb3 | sb4
+
+def isNearSideband(df):
+  # near sidebands: 35 < |dm| < 60 MeV
+  dm = getDm(df)
+  return (np.abs(dm) > 35) & (np.abs(dm) < 60)
+
+def isPeak(df):
+  # peak: |dm| < 35 MeV (contains the Ds in data!)
+  dm = getDm(df)
+  return np.abs(dm) < 35
+
+
+# sign conditions
+pimu_wrong   = "&& ((mu_charge*pi_charge > 0) && (k1_charge*k2_charge < 0))" # pimu wrong
+kk_wrong     = "&& ((k1_charge*k2_charge > 0))"                              # kk wrong 
+correct_sign = "&& ((k1_charge*k2_charge < 0) && (mu_charge*pi_charge < 0))"
+
+d_plus_window = 0.06 #0.050 # GeV
+lambda_window = 0.06 #0.020 # GeV
+
+#check charge between kaon and pion
+k1_pi_charge = f"(k1_charge * pi_charge)"
+k2_pi_charge = f"(k2_charge * pi_charge)"
+
+d_plus_k1_wrong     = f"fabs(kPiPi_m_k1_wrong - 1.86966)"
+d_plus_k2_wrong     = f"fabs(kPiPi_m_k2_wrong - 1.86966)"
+lambda_k1_wrong     = f"fabs(pKPi_m_k1_wrong - 2.28646)"
+lambda_k2_wrong     = f"fabs(pKPi_m_k2_wrong - 2.28646)"
+
+#selection on the comb. score (pNN reference: bdt_score5 < 0.1), e.g. " && (score5 < 0.1)" on the score trees
+score_cut = " && (score5<0.3)"
+
+#same base: sidebands + window
+train_region_rs = with_iso + f" && {loaded_region} " + score_cut
+train_region_ws = with_iso + f" && {loaded_region} " + score_cut
+
+#exclude d+ window
+train_region_rs += f"&& (({k2_pi_charge} > 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_pi_charge} > 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
+train_region_ws += f"&& (({k2_pi_charge} > 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_pi_charge} > 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
+#exclude lambda window
+train_region_rs += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) " 
+train_region_ws += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) " 
+
+#MC: only the training sidebands, same vetoes as the right sign
+mc_region  = with_iso + f" && {training_sidebands} " + score_cut
+mc_region += f"&& (({k2_pi_charge} > 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_pi_charge} > 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
+mc_region += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) " 
+
+#MC for the normalisation fit: same selection, full mass range
+mc_region_all  = with_iso + score_cut
+mc_region_all += f"&& (({k2_mu_charge} > 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_mu_charge} > 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
+mc_region_all += f"&& (({k2_mu_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_mu_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) " 
+
+#MC truth: signal = Ds mu, Ds tau, Ds* mu, Ds* tau.  Hb = everything else with a true Ds mu from the same mother
+sig_truth = " && ((gen_sig == 0) || (gen_sig == 1) || (gen_sig == 10) || (gen_sig == 11))"
+hb_truth  = " && (gen_sig != 0) && (gen_sig != 1) && (gen_sig != 10) && (gen_sig != 11) && (gen_match_success == 1) && (gen_same_mother == 1)"
+
+low_mass     = f"&& (dsMu_m < {bsMass_})"
+high_mass    = f"((dsMu_m > {bsMass_}))"
+
+start_time = time.time()
+
+#trigger = " && (mu7_ip4==1)"
+trigger = " "
+
+#######################################
+# Defining training features          #
+#######################################
+
+features = [
+
+    #"score0",
+    #"score1",
+    #"score2",
+    #"score3",
+    #"score4",
+    #"score5",
+    #"score6",
+
+
+    #"phiPi_deltaR", 
+    #"kk_deltaR", 
+    #"dsMu_deltaR", 
+
+    #"bs_pt_coll", 
+    #"bs_pt_lhcb_alt", 
+    #"bs_pt_reco_1", 
+    #"bs_pt_reco_2", 
+
+    "dsMu_m", 
+    #"phiPi_m", 
+
+    #"q2_coll", 
+    #"q2_lhcb_alt", 
+    #"q2_reco_1", 
+    #"q2_reco_2", 
+
+    "pi_pt",
+    "pi_eta",
+    "mu_pt",
+    "mu_eta",
+    "k1_pt",
+    "k1_eta",
+    "k2_pt",
+    "k2_eta",
+
+    #"pt_miss_coll",  
+    #"pt_miss_lhcb_alt",  
+    #"pt_miss_reco_1",  
+    #"pt_miss_reco_2",  
+
+    #"m2_miss_coll",  
+    #"m2_miss_lhcb_alt",  
+    #"m2_miss_reco_1",  
+    #"m2_miss_reco_2",  
+
+    "cosPiK1", 
+
+    "cosMuW_coll",
+    "cosMuW_lhcb_alt",
+    "cosMuW_reco_1",
+    "cosMuW_reco_2",
+    
+    #"e_star_coll",
+    #"e_star_lhcb_alt",
+    #"e_star_reco_1",
+    #"e_star_reco_2",
+
+    #"fv_chi2",
+    #"tv_chi2",
+    #"sv_chi2",
+
+    #"lxy_ds", 
+
+    #"mu_is_global", 
+    #"mu_id_medium", 
+
+    #"disc_negativity",
+    #"ds_vtx_cosine_xyz_pv",
+    #"kappa",
+
+    #'lxy_bs_sig',
+    #'lxy_ds_sig',
+    
+    #'dxy_mu_pv',
+    'dxy_mu_sig_pv',
+    #'dxy_mu_err_pv',
+    #'dxy_mu_sig_sv',
+
+    #'signed_decay_ip3d_mu_ds_sv',
+    #'signed_decay_ip3d_mu_bs_sv',
+    
+    #'rel_iso_03',
+    #'rel_iso_03_pv',
+    #'rel_iso_03_sv',
+    #'rel_iso_03_ds_sv',
+    #'rel_iso_03_tv',
+  
+    #'photon_pt',
+    #'dsPhoton_m', 
+
+
+    "phiPi_m", # the mass: input of the parametric NN, MUST be the LAST feature
+
+]
+
+branches = [
+
+    #"score0",
+    #"score1",
+    #"score2",
+    #"score3",
+    #"score4",
+    #"score5",
+    #"score6",
+
+
+    "q2_coll",
+    "q2_lhcb_alt",
+    "q2_reco_1",
+    "q2_reco_2",
+
+    "bs_pt_lhcb_alt",
+    "bs_pt_coll",
+    "bs_pt_reco_1",
+    "bs_pt_reco_2",
+
+    "kk_deltaR",
+    "phiPi_deltaR",
+    "dsMu_deltaR",
+
+    "pt_miss_coll",  
+    "pt_miss_lhcb_alt",  
+    "pt_miss_reco_1",  
+    "pt_miss_reco_2",  
+
+    "m2_miss_coll",  
+    "m2_miss_lhcb_alt",  
+    "m2_miss_reco_1",  
+    "m2_miss_reco_2",  
+
+    "phiPi_m",
+    "kk_m",
+
+    "mu_pt",
+    "mu_eta",
+    "pi_pt",
+    "pi_eta",
+    "k1_pt",
+    "k2_pt",
+    "k1_eta",
+    "k2_eta",
+
+    "bs_eta_lhcb_alt",
+    "bs_phi_lhcb_alt",
+
+    "dsMu_m",
+
+    "fv_chi2",
+    "sv_chi2",
+    "tv_chi2",
+
+    "cosPiK1",
+    "cosMuW_coll",
+    "cosMuW_lhcb_alt",
+    "cosMuW_reco_1",
+    "cosMuW_reco_2",
+
+    "e_gamma",
+
+    "event",
+
+    "mu7_ip4",
+    "mu9_ip6",
+
+    "mu_charge",
+    "pi_charge",
+    "k1_charge",
+    "k2_charge",
+
+    "e_star_coll",
+    "e_star_lhcb_alt",
+    "e_star_reco_1",
+    "e_star_reco_2",
+
+    "lxy_ds", 
+
+    "mu_is_global", 
+    "mu_id_medium", 
+
+    "disc_negativity",
+    "ds_vtx_cosine_xyz_pv",
+    "kappa",
+
+    'lxy_bs_sig',
+    'lxy_ds_sig',
+    
+    'dxy_mu_pv',
+    'dxy_mu_sig_pv',
+    'dxy_mu_err_pv',
+
+    'signed_decay_ip3d_mu_ds_sv',
+    'signed_decay_ip3d_mu_bs_sv',
+    
+    #'rel_iso_03',
+    'rel_iso_03_pv',
+    #'rel_iso_03_sv',
+    #'rel_iso_03_ds_sv',
+    #'rel_iso_03_tv',
+   
+    'ds_perp',
+    'bs_mass_corr', 
+    'fv_prob',
+    'photon_pt',
+    'dsPhoton_m', 
+
+
+]
+
+#needed for selection
+#branches = features + [
+#    "event",
+#    "q2_lhcb_alt",
+#    "bs_pt_coll",
+#    "phiPi_deltaR",
+#    #"phiPi_m",
+#    "k1_pt",
+#    "k2_pt",
+#    "k1_eta",
+#    "k2_eta",
+#    "e_star_coll",
+#    "lxy_ds",
+#    "dxy_mu_sig_pv"
+#
+#]
+
+#MC: needed for the truth selection
+mc_branches = ["gen_sig", "gen_match_success", "gen_same_mother"]
+
+
+#######################################
+# Preprocessing of the inputs         #
+#######################################
+
+def fitPreprocessing(df):
+  '''
+    Fitted on the training events of one fold, for every feature except phiPi_m:
+      - NaN: replaced by 0 later, and the NN gets an extra "is NaN" input (0 or 1)
+      - very long tails (tail >> core of the distribution): compressed with asinh
+      - clipped to the 0.1% - 99.9% quantiles
+      - standardised: (x - mean) / std
+  '''
+
+  prep = {}
+
+  for var in features:
+
+    # the mass is not standardised, see applyPreprocessing
+    if var == "phiPi_m": continue
+
+    x     = df[var].values.astype(np.float64)
+    is_ok = np.isfinite(x)
+    x     = x[is_ok]
+
+    # long tail: distance median -> 99.9% quantile is more than 20 times the core width (25% - 75%)
+    q001, q25, q50, q75, q999 = np.quantile(x, [0.001, 0.25, 0.5, 0.75, 0.999])
+    core_width = max(q75 - q25, 1e-9)
+    tail_width = q999 - q50
+    is_continuous = len(np.unique(x[:20000])) > 15
+    heavy_tail = (tail_width > 20 * core_width) and is_continuous
+
+    if heavy_tail:
+      x = np.arcsinh(x)
+
+    low, high = np.quantile(x, [0.001, 0.999])
+    x = np.clip(x, low, high)
+
+    prep[var] = {
+      "heavy_tail": bool(heavy_tail),
+      "low"       : float(low),
+      "high"      : float(high),
+      "mean"      : float(x.mean()),
+      "std"       : float(x.std() + 1e-9),
+      "has_nan"   : bool((~is_ok).any()),
+    }
+
+  return prep
+
+
+def applyPreprocessing(df, prep):
+  '''
+    Returns the NN inputs (numpy array, one row per event):
+      [standardised features..., "is NaN" inputs..., t]
+    with t = (phiPi_m - m(Ds)) / 100 MeV, NOT standardised: the mass enters linearly (parametric NN)
+  '''
+
+  columns     = []
+  nan_columns = []
+
+  for var in features:
+
+    if var == "phiPi_m": continue
+
+    x     = df[var].values.astype(np.float64)
+    is_ok = np.isfinite(x)
+    x     = np.where(is_ok, x, 0.)
+
+    if prep[var]["heavy_tail"]:
+      x = np.arcsinh(x)
+
+    x = np.clip(x, prep[var]["low"], prep[var]["high"])
+    x = (x - prep[var]["mean"]) / prep[var]["std"]
+    x = np.where(is_ok, x, 0.)
+    columns.append(x)
+
+    if prep[var]["has_nan"]:
+      nan_columns.append((~is_ok).astype(np.float64))
+
+  # the mass as the last input
+  t = (df["phiPi_m"].values.astype(np.float64) - dsMass_) / 0.1
+
+  inputs = np.stack(columns + nan_columns + [t], axis=1).astype(np.float32)
+  return inputs
+
+
+#######################################
+# The model                           #
+#######################################
+
+def makeModel(n_inputs):
+  '''
+    MLP: 6 hidden layers of 256 neurons with SiLU activation (called "swish" in keras), one output.
+    output = p = P(right sign | inputs)
+  '''
+
+  model = keras.Sequential([
+    keras.Input(shape=(n_inputs,)),
+    keras.layers.Dense(width, activation="swish"),
+    keras.layers.Dense(width, activation="swish"),
+    keras.layers.Dense(width, activation="swish"),
+    keras.layers.Dense(width, activation="swish"),
+    keras.layers.Dense(width, activation="swish"),
+    keras.layers.Dense(width, activation="swish"),
+    keras.layers.Dense(1    , activation="sigmoid"),
+  ])
+
+  return model
+
+
+def getOptimizer():
+  '''AdamW = Adam with weight decay. In keras.optimizers from TF 2.11 on, before in keras.optimizers.experimental'''
+
+  if hasattr(keras.optimizers, "AdamW"):
+    return keras.optimizers.AdamW(learning_rate=lr, weight_decay=wd)
+  else:
+    return keras.optimizers.experimental.AdamW(learning_rate=lr, weight_decay=wd)
+
+
+def cosineLearningRate(epoch, current_lr):
+  '''learning rate goes from lr (first epoch) down to 0 (last epoch) along a cosine'''
+
+  return lr * 0.5 * (1 + np.cos(np.pi * epoch / epochs))
+
+
+#######################################
+# Training of one fold                #
+#######################################
+
+def trainFold(df_train, fold):
+  '''
+    Trains the model of one fold on all events with event % 5 != fold.
+    10% of them (random) are used for the early stopping.
+    The events with event % 5 == fold are NOT seen: they get their weight from this model later.
+  '''
+
+  print(f"=====> Training fold {fold}")
+  keras.utils.set_random_seed(100 + fold)
+  print(f"GPUs: {tf.config.list_physical_devices('GPU')}")
+
+  # events of this fold
+  df_fold = df_train[df_train["event"] % n_folds != fold]
+
+  # random 10% for the early stopping
+  rng    = np.random.default_rng(2000 + fold)
+  is_val = rng.random(len(df_fold)) < val_fraction
+  df_tr  = df_fold[~is_val]
+  df_val = df_fold[ is_val]
+
+  # preprocessing: fitted on the training events only
+  prep = fitPreprocessing(df_tr)
+
+  x_tr  = applyPreprocessing(df_tr, prep)
+  y_tr  = df_tr["target"].values.astype(np.float32)
+  w_tr  = df_tr["weight"].values.astype(np.float32)   # per-event weights: 1 for data, negative for the subtracted MC
+
+  x_val = applyPreprocessing(df_val, prep)
+  y_val = df_val["target"].values.astype(np.float32)
+  w_val = df_val["weight"].values.astype(np.float32)
+
+  model = makeModel(x_tr.shape[1])
+  model.compile(optimizer=getOptimizer(), loss="binary_crossentropy")
+
+  # the best model (lowest validation loss) is written to this file during the training
+  weights_file = dt + f"/model_fold{fold}.weights.h5"
+
+  callbacks = [
+    keras.callbacks.LearningRateScheduler(cosineLearningRate),
+    keras.callbacks.EarlyStopping(monitor="val_loss", min_delta=1e-5, patience=patience),
+    keras.callbacks.ModelCheckpoint(weights_file, monitor="val_loss", save_best_only=True, save_weights_only=True),
+  ]
+
+  # the loss of every event is multiplied by its sample_weight (negative for the MC)
+  fit = model.fit(x_tr, y_tr, sample_weight=w_tr,
+                  validation_data=(x_val, y_val, w_val),
+                  epochs=epochs, batch_size=batch_size, validation_batch_size=65536,
+                  shuffle=True, callbacks=callbacks, verbose=2)
+
+  # take the best model, not the last one
+  model.load_weights(weights_file)
+
+  history = {"train": [], "val": []}
+  for value in fit.history["loss"]:
+    history["train"].append(float(value))
+  for value in fit.history["val_loss"]:
+    history["val"].append(float(value))
+
+  print(f"=====> fold {fold}: best validation loss {min(history['val']):.6f}")
+
+  # save the preprocessing and the loss history (the model is already saved)
+  with open(dt + f"/prep_fold{fold}.json", "w") as f:
+    json.dump(prep, f, indent=1)
+  with open(dt + f"/history_fold{fold}.json", "w") as f:
+    json.dump(history, f)
+
+  return model, prep, history
+
+
+#######################################
+# Load a trained fold                 #
+#######################################
+
+def loadFold(path, fold):
+
+  with open(path + f"/prep_fold{fold}.json") as f:
+    prep = json.load(f)
+
+  # number of inputs: features + "is NaN" inputs + the mass
+  n_inputs = len(prep)
+  for var in prep:
+    if prep[var]["has_nan"]: n_inputs += 1
+  n_inputs += 1
+
+  model = makeModel(n_inputs)
+  model.load_weights(path + f"/model_fold{fold}.weights.h5")
+
+  return model, prep
+
+
+#######################################
+# Probability and weight              #
+#######################################
+
+def getProb(model, prep, df):
+  '''P(right sign) for all events of df'''
+
+  if len(df) == 0:
+    return np.zeros(0)
+
+  inputs = applyPreprocessing(df, prep)
+  prob   = model.predict(inputs, batch_size=100000, verbose=0)[:, 0]
+
+  return prob.astype(np.float64)
+
+def getWeights(df):
+  '''
+    Every event is evaluated by the model which did NOT see it in the training: fold = event % 5.
+    weight = p / (1 - p) * prior, capped at w_max
+  '''
+
+  fold = df["event"].values.astype(np.int64) % n_folds
+  prob = np.zeros(len(df))
+
+  prob[fold == 0] = getProb(model_0, prep_0, df[fold == 0])
+  prob[fold == 1] = getProb(model_1, prep_1, df[fold == 1])
+  prob[fold == 2] = getProb(model_2, prep_2, df[fold == 2])
+  prob[fold == 3] = getProb(model_3, prep_3, df[fold == 3])
+  prob[fold == 4] = getProb(model_4, prep_4, df[fold == 4])
+
+  prob   = np.clip(prob, 1e-6, 1 - 1e-6)
+  weight = prob / (1 - prob) * prior
+  weight = np.minimum(weight, w_max)
+
+  return prob, weight
+
+#############
+# Load data #
+#############
+
+# WRONG SIGN EVENTS (training sidebands + window)
+df_wrong   = getDf(data_path_ws, branches = branches, selection = train_region_ws + pimu_wrong   + trigger, debug = debug  ) 
+
+# CORRECT SIGN EVENTS (training sidebands + window)
+df_correct = getDf(data_path_rs, branches = branches, selection = train_region_rs + correct_sign + trigger, debug = debug  ) 
+
+# LOADING TIME
+end_time = time.time()
+elapsed_time = end_time - start_time
+print(f"File loading time: {elapsed_time:.4f} seconds")
+
+if not os.path.exists(dt):
+  os.makedirs(dt)
+  os.makedirs(dt + "/plots_pimu")
+
+with open( dt + f"/info_pimu.txt", "w") as f:
+  f.write( f" pNN: width {width} x 6 layers, epochs {epochs}, patience {patience}, lr {lr}, wd {wd}, batch {batch_size}\n")
+  f.write( f" folds {n_folds}, weight cap {w_max}, features {features}\n")
+  f.write( f" trigger: {trigger}, score cut: {score_cut}\n")
+  f.write( f" MC subtraction: {subtract_mc}, s_mc {s_mc}, lambda_hb {lambda_hb}, MC weight {mc_weight}\n")
+  f.write( f" pNN taken from: {args.pnn}, norm fit: {args.norm}, fixshape: {args.fixshape}\n")
+
+#######################################
+# Do normalisation fit only, no pNN   #
+#######################################
+ 
+# --norm without -p: "easy combinatorial" = wrong sign events with weight 1.
+# k (free in the fit) scales them to the correct sign. No training, no validation plots.
+ 
+ 
+if args.norm and not args.pnn:
+ 
+  fitNorm()
+ 
+  print(f"Done: {dt}")
+  sys.exit(0)
+
+
+if not args.pnn:
+
+  #######################################
+  # Here we restrict to the sidebands   #
+  #######################################
+
+  # WRONG SIGN: target 0, weight 1
+  df_train_wrong = df_wrong[isTrainingSideband(df_wrong)].copy()
+  n_wrong_sb     = len(df_train_wrong)
+
+  #clip if df too big
+  if n_wrong_sb > max_per_class:
+    df_train_wrong = df_train_wrong.sample(n=max_per_class, random_state=777)
+
+  df_train_wrong["target"] = 0
+  df_train_wrong["weight"] = 1.0
+  print(f"=====> We have {n_wrong_sb} wrong sign events in the sidebands, we use {len(df_train_wrong)}")
+
+  # CORRECT SIGN: target 1, weight 1
+  df_train_correct = df_correct[isTrainingSideband(df_correct)].copy()
+  n_correct_sb     = len(df_train_correct)
+
+  #clip if df too big
+  if n_correct_sb > max_per_class:
+    df_train_correct = df_train_correct.sample(n=max_per_class, random_state=777)
+
+  df_train_correct["target"] = 1
+  df_train_correct["weight"] = 1.0
+  print(f"=====> We have {n_correct_sb} correct sign events in the sidebands, we use {len(df_train_correct)}")
+
+  # fraction of the correct sign events we use (1 without subsampling): the MC is scaled the same way
+  # this calculates the fraction of correct events used for training (after clipping) and before
+  frac_used = len(df_train_correct) / n_correct_sb
+
+  ######################################
+  # Subtract the MC from the RS sample #
+  ######################################
+
+  # MC: gets also target 1, NEGATIVE weight -> correct sign target = correct sign data - MC
+  if subtract_mc:
+
+    df_sig = getDf(mc_path_sig, branches = branches + mc_branches, selection = mc_region + correct_sign + trigger + sig_truth, debug = debug)
+    df_hb  = getDf(mc_path_hb , branches = branches + mc_branches, selection = mc_region + correct_sign + trigger + hb_truth , debug = debug)
+
+    df_sig["mc_weight"] = s_mc             * df_sig.eval(mc_weight)
+    df_hb ["mc_weight"] = s_mc * lambda_hb * df_hb .eval(mc_weight)
+
+    # expected number of signal-like events in the correct sign sidebands
+    sum_mc = df_sig["mc_weight"].sum() + df_hb["mc_weight"].sum()
+    print(f"=====> MC in the sidebands: signal {df_sig['mc_weight'].sum():.1f}, Hb {df_hb['mc_weight'].sum():.1f} expected events")
+
+    n_sig = len(df_sig)
+    if n_sig > max_mc:
+      df_sig = df_sig.sample(n=max_mc, random_state=778)
+      df_sig["mc_weight"] = df_sig["mc_weight"] * n_sig / max_mc
+
+    n_hb = len(df_hb)
+    if n_hb > max_mc:
+      df_hb = df_hb.sample(n=max_mc, random_state=778)
+      df_hb["mc_weight"] = df_hb["mc_weight"] * n_hb / max_mc
+
+    df_sig["target"] = 1
+    df_sig["weight"] = - df_sig["mc_weight"] * frac_used
+    df_hb ["target"] = 1
+    df_hb ["weight"] = - df_hb ["mc_weight"] * frac_used
+
+  else:
+
+    sum_mc = 0.0
+    df_sig = pd.DataFrame(columns = features + ["event", "target", "weight"])
+    df_hb  = pd.DataFrame(columns = features + ["event", "target", "weight"])
+
+  # concatenate wrong, correct and MC into one for the training :D
+  columns  = features + ["event", "target", "weight"]
+  df_train = pd.concat([df_train_wrong[columns], df_train_correct[columns], df_sig[columns], df_hb[columns]], ignore_index=True)
+  df_train["event"]  = df_train["event"].astype(np.int64)
+  df_train["target"] = df_train["target"].astype(np.float32)
+  df_train["weight"] = df_train["weight"].astype(np.float32)
+
+  #######################################
+  # Prior                               #
+  #######################################
+
+  # The NN sees "used_correct" vs "used_wrong" events, so p/(1-p) contains used_correct/used_wrong.
+  # We replace it by the true ratio in the sidebands (correct sign net of the MC) / wrong sign.
+  # Then wrong sign x weight has the normalisation of the correct sign combinatorial.
+
+  used_wrong    = (df_train["target"] == 0).sum()
+  used_correct  = df_train["weight"][df_train["target"] == 1].sum()  # includes the negative MC
+  n_correct_net = n_correct_sb - sum_mc
+
+  prior = (used_wrong / used_correct) * (n_correct_net / n_wrong_sb)
+  print(f"=====> prior = ({used_wrong} / {used_correct:.1f}) * ({n_correct_net:.1f} / {n_wrong_sb}) = {prior:.4f}")
+
+  with open(dt + "/prior_pimu.json", "w") as f:
+    json.dump({"prior": float(prior), "n_wrong_sb": int(n_wrong_sb), "n_correct_sb": int(n_correct_sb), "sum_mc": float(sum_mc),
+               "used_wrong": int(used_wrong), "used_correct": float(used_correct)}, f, indent=1)
+
+  #######################################
+  # Training: 5 folds                   #
+  #######################################
+
+  model_0, prep_0, history_0 = trainFold(df_train, 0)
+  model_1, prep_1, history_1 = trainFold(df_train, 1)
+  model_2, prep_2, history_2 = trainFold(df_train, 2)
+  model_3, prep_3, history_3 = trainFold(df_train, 3)
+  model_4, prep_4, history_4 = trainFold(df_train, 4)
+
+  print(f"Training time: {time.time() - start_time:.1f} seconds")
+
+else:
+
+  #######################################
+  # Load an earlier training            #
+  #######################################
+
+  model_0, prep_0 = loadFold(args.pnn, 0)
+  model_1, prep_1 = loadFold(args.pnn, 1)
+  model_2, prep_2 = loadFold(args.pnn, 2)
+  model_3, prep_3 = loadFold(args.pnn, 3)
+  model_4, prep_4 = loadFold(args.pnn, 4)
+
+  with open(args.pnn + "/prior_pimu.json") as f:
+    prior = json.load(f)["prior"]
+
+
+#######################################
+# Weights for all events              #
+#######################################
+
+# out-of-fold: every event with the model which did not see it
+df_wrong  ["pnn_prob"], df_wrong  ["sf_weights"] = getWeights(df_wrong)
+df_correct["pnn_prob"], df_correct["sf_weights"] = getWeights(df_correct)
+
+with open( dt + "/pnn_tools_pimu.json", "w") as f: 
+  json.dump({"features": features, "prior": float(prior), "w_max": w_max, "n_folds": n_folds, "pnn": args.pnn if args.pnn else dt}, f)
+
+#######################################
+# Plot ROC curve and prob. histo      #
+#######################################
+
+def plotRoc(df_wrong, df_correct, flag = ""):
+  '''ROC and score distribution in the training sidebands, with the out-of-fold probability (data only)'''
+
+  wrong   = df_wrong  [isTrainingSideband(df_wrong  )]
+  correct = df_correct[isTrainingSideband(df_correct)]
+
+  y_prob = np.concatenate([wrong["pnn_prob"].values, correct["pnn_prob"].values])
+  y_true = np.concatenate([np.zeros(len(wrong))    , np.ones(len(correct))      ])
+
+  auc = roc_auc_score(y_true, y_prob)
+  print(f'AUC Score {flag}: {auc:.4f}')
+
+  fpr, tpr, _ = roc_curve(y_true, y_prob)
+
+  # Plot ROC curve
+  plt.figure()
+  fig, axes = plt.subplots(1, 2, figsize=(12, 6))
+  
+  # ROC Curve
+  axes[0].plot(fpr, tpr, label=f'ROC Curve (AUC = {auc:.4f})', color='blue')
+  axes[0].plot([0, 1], [0, 1], linestyle='--', color='gray')  # Diagonal line
+  axes[0].set_xlabel('False Positive Rate')
+  axes[0].set_ylabel('True Positive Rate')
+  axes[0].set_title('Receiver Operating Characteristic (ROC) Curve')
+  axes[0].legend()
+  axes[0].grid()
+
+  # Prediction distribution
+  low, high = np.quantile(y_prob, [0.001, 0.999])
+  prob_bins = np.linspace(low, high, 50)
+  axes[1].hist(wrong  ["pnn_prob"], bins=prob_bins, alpha=0.5, label='Wrong sign'  , color='red'  , density=True)
+  axes[1].hist(correct["pnn_prob"], bins=prob_bins, alpha=0.5, label='Correct sign', color='green', density=True)
+  axes[1].set_xlabel('Predicted Probability (out-of-fold)')
+  axes[1].set_ylabel('a.u.')
+  axes[1].set_title('Prediction Distribution')
+  axes[1].legend()
+  axes[1].grid()
+  
+  plt.tight_layout()
+  plt.savefig( dt + f'/plots{flag}/roc.pdf')
+  plt.close('all')
+
+
+#######################################
+# Plot loss function                  #
+#######################################
+
+def plotLoss(history, fold, flag = ""):
+  '''
+    Plot the loss for training and validation sets of one fold
+  '''
+
+  loss_train = history["train"]
+  loss_val   = history["val"]
+  epochs     = range(1, len(loss_train)+1)
+
+  plt.figure()
+  plt.plot(epochs, loss_train, 'g', label='Training loss')
+  plt.plot(epochs, loss_val, 'b', label='Validation loss')
+
+  plt.xlabel('Epochs')
+  plt.ylabel('Loss')
+  plt.title(f'fold {fold}', loc='left')
+  plt.legend()
+  plt.savefig(dt + f'/plots{flag}/loss_fold{fold}.pdf')
+  plt.close()
+
+
+#######################################
+# Closure plots (near sidebands)      #
+#######################################
+
+closure_lines = []
+
+def plotHist(df_wrong,df_correct, var, bins, start,stop, flag = "", region = "sb"):
+  '''
+    Correct sign vs wrong sign x weight. NOT normalised: the prior gives the normalisation.
+    region: "sb" = near sidebands (default), "train" = all training sidebands, "peak" = |dm| < 35 MeV
+  '''
+
+  # Select the phiPi_m region
+  if region == "sb":
+    df_wrong   = df_wrong  [isNearSideband(df_wrong  )]
+    df_correct = df_correct[isNearSideband(df_correct)]
+    title      = "near sidebands 35 < |dm| < 60 MeV"
+  if region == "train":
+    df_wrong   = df_wrong  [isTrainingSideband(df_wrong  )]
+    df_correct = df_correct[isTrainingSideband(df_correct)]
+    title      = "training sidebands"
+  if region == "peak":
+    df_wrong   = df_wrong  [isPeak(df_wrong  )]
+    df_correct = df_correct[isPeak(df_correct)]
+    title      = "peak |dm| < 35 MeV"
+
+  # Remove NaN
+  df_wrong   = df_wrong  [np.isfinite(df_wrong  [var])]
+  df_correct = df_correct[np.isfinite(df_correct[var])]
+
+  # Define binning
+  bins = np.linspace(start, stop, bins + 1)
+
+  # Overflow and underflow go into the last and first bin
+  x_wrong   = np.clip(df_wrong  [var].values, start, stop - 1e-9 * (stop - start))
+  x_correct = np.clip(df_correct[var].values, start, stop - 1e-9 * (stop - start))
+  weights   = df_wrong["sf_weights"].values
+
+  # Histograms
+  h_correct , _ = np.histogram(x_correct, bins=bins)
+  h_weighted, _ = np.histogram(x_wrong  , bins=bins, weights=weights)
+  h_w2      , _ = np.histogram(x_wrong  , bins=bins, weights=weights**2)  # stat. error of the weighted histogram
+
+  # Chi2 between correct and weighted (stat. errors of both)
+  error2     = h_correct + h_w2
+  ok         = error2 > 0
+  chi2       = np.sum((h_correct[ok] - h_weighted[ok])**2 / error2[ok])
+  ndf        = ok.sum()
+
+  # Chi2 of the shape only: weighted scaled to the correct
+  norm       = h_correct.sum() / max(h_weighted.sum(), 1e-9)
+  chi2_shape = np.sum((h_correct[ok] - norm * h_weighted[ok])**2 / (h_correct[ok] + norm**2 * h_w2[ok]))
+
+  closure_lines.append(f"{var:30s} {region:6s}  chi2/ndf {chi2:6.0f}/{ndf:<4d}  shape {chi2_shape:6.0f}/{ndf - 1:<4d}  yield correct/weighted {norm:.3f}")
+
+  # Create the figure: histograms on top, ratio below
+  fig, (ax_top, ax_ratio) = plt.subplots(2, 1, figsize=(8, 8), sharex=True, gridspec_kw={"height_ratios": [2.4, 1.1], "hspace": 0.05})
+
+  ax_top.hist(x_wrong  , bins=bins                 , label='Wrong sign'         , histtype='step', linewidth=2, color="red"  , linestyle="--")
+  ax_top.hist(x_correct, bins=bins                 , label='Correct sign'       , histtype='step', linewidth=2, color="green")
+  ax_top.hist(x_wrong  , bins=bins, weights=weights, label='Wrong sign weighted', histtype='step', linewidth=2, color="blue" )
+  ax_top.set_ylabel('Events')
+  ax_top.set_title(title, loc='left')
+  ax_top.legend(loc='upper right')
+
+  # Ratio correct / weighted with stat. error
+  bin_centers = 0.5 * (bins[1:] + bins[:-1])
+  ratio       = h_correct / np.where(h_weighted > 0, h_weighted, np.nan)
+  ratio_error = ratio * np.sqrt(1 / np.where(h_correct > 0, h_correct, np.nan) + h_w2 / np.where(h_weighted > 0, h_weighted, np.nan)**2)
+
+  ax_ratio.errorbar(bin_centers, ratio, yerr=ratio_error, fmt='o', color='blue', label=f'chi2/ndf = {chi2:.0f}/{ndf}, shape {chi2_shape:.0f}/{ndf - 1}')
+  ax_ratio.axhline(1, color='black', linestyle='--')
+  ax_ratio.set_ylim(0.5, 1.5)
+  ax_ratio.set_ylabel('Correct / weighted')
+  ax_ratio.legend(loc='upper left', fontsize=9)
+
+  label = var
+  # Labels and legend
+  if "lhcb_alt" in var: label = var.replace("lhcb_alt", "xyz")
+  if "reco"     in var: label = var.replace("reco", "math")
+  ax_ratio.set_xlabel(label)
+
+  plt.savefig( dt + f"/plots{flag}/{var}_{region}.pdf", bbox_inches="tight")
+  plt.close()
+  return 
+
+
+#######################################
+# Calibration in phiPi_m              #
+#######################################
+
+calib_lines = []
+
+def printRatio(name, is_correct, is_wrong, df_wrong):
+  '''correct / (wrong x weight) in one region, with stat. error'''
+
+  n_correct  = is_correct.sum()
+  n_weighted = df_wrong["sf_weights"].values[is_wrong].sum()
+  sum_w2     = (df_wrong["sf_weights"].values[is_wrong]**2).sum()
+
+  ratio = n_correct / n_weighted
+  error = ratio * np.sqrt(1 / max(n_correct, 1) + sum_w2 / n_weighted**2)
+
+  line = f"{name:22s} correct {n_correct:10.0f}   wrong x w {n_weighted:10.0f}   ratio {ratio:.3f} +- {error:.3f}"
+  calib_lines.append(line)
+  print(line)
+
+
+def plotCalib(df_wrong, df_correct, flag = ""):
+  '''
+    phiPi_m - m(Ds) of correct and wrong x weight over the full range.
+    The ratio should be ~1 and the same in all training sidebands.
+    In data the peak contains the Ds: ratio > 1 there by construction.
+  '''
+
+  dm_correct = getDm(df_correct)
+  dm_wrong   = getDm(df_wrong)
+
+  # Ratio per region
+  printRatio("sb -220 to -138 MeV", (dm_correct > -220) & (dm_correct < -138), (dm_wrong > -220) & (dm_wrong < -138), df_wrong)
+  printRatio("sb  -60 to  -35 MeV", (dm_correct >  -60) & (dm_correct <  -35), (dm_wrong >  -60) & (dm_wrong <  -35), df_wrong)
+  printRatio("sb  +35 to  +60 MeV", (dm_correct >   35) & (dm_correct <   60), (dm_wrong >   35) & (dm_wrong <   60), df_wrong)
+  printRatio("sb  +62 to +185 MeV", (dm_correct >   62) & (dm_correct <  185), (dm_wrong >   62) & (dm_wrong <  185), df_wrong)
+  printRatio("near sidebands"     , isNearSideband(df_correct)               , isNearSideband(df_wrong)                , df_wrong)
+  printRatio("peak"               , isPeak(df_correct)                       , isPeak(df_wrong)                        , df_wrong)
+
+  # Histograms in 5 MeV bins
+  bins    = np.arange(-220, 190, 5)
+  weights = df_wrong["sf_weights"].values
+
+  h_correct , _ = np.histogram(dm_correct, bins=bins)
+  h_weighted, _ = np.histogram(dm_wrong  , bins=bins, weights=weights)
+  h_w2      , _ = np.histogram(dm_wrong  , bins=bins, weights=weights**2)
+
+  fig, (ax_top, ax_ratio) = plt.subplots(2, 1, figsize=(8, 8), sharex=True, gridspec_kw={"height_ratios": [2.4, 1.1], "hspace": 0.05})
+
+  ax_top.hist(dm_wrong  , bins=bins                 , label='Wrong sign'         , histtype='step', linewidth=2, color="red"  , linestyle="--")
+  ax_top.hist(dm_correct, bins=bins                 , label='Correct sign'       , histtype='step', linewidth=2, color="green")
+  ax_top.hist(dm_wrong  , bins=bins, weights=weights, label='Wrong sign weighted', histtype='step', linewidth=2, color="blue" )
+  ax_top.set_ylabel('Events / 5 MeV')
+  ax_top.set_title('grey: not used in the training', loc='left')
+  ax_top.legend(loc='upper right')
+
+  bin_centers = 0.5 * (bins[1:] + bins[:-1])
+  ratio       = h_correct / np.where(h_weighted > 0, h_weighted, np.nan)
+  ratio_error = ratio * np.sqrt(1 / np.where(h_correct > 0, h_correct, np.nan) + h_w2 / np.where(h_weighted > 0, h_weighted, np.nan)**2)
+
+  ax_ratio.errorbar(bin_centers, ratio, yerr=ratio_error, fmt='o', color='blue')
+  ax_ratio.axhline(1, color='black', linestyle='--')
+  ax_ratio.set_ylim(0.8, 1.2)
+  ax_ratio.set_ylabel('Correct / weighted')
+  ax_ratio.set_xlabel('m(KKpi) - m(Ds) [MeV]')
+
+  # grey: regions not used in the training
+  ax_top  .axvspan(-138, -60, color='gray', alpha=0.2)
+  ax_top  .axvspan( -35,  35, color='gray', alpha=0.2)
+  ax_top  .axvspan(  60,  62, color='gray', alpha=0.2)
+  ax_ratio.axvspan(-138, -60, color='gray', alpha=0.2)
+  ax_ratio.axvspan( -35,  35, color='gray', alpha=0.2)
+  ax_ratio.axvspan(  60,  62, color='gray', alpha=0.2)
+
+  plt.savefig( dt + f"/plots{flag}/calib.pdf", bbox_inches="tight")
+  plt.close()
+
+  with open(dt + "/calib.txt", "w") as f:
+    f.write("\n".join(calib_lines) + "\n")
+
+
+#######################################
+# Weight distribution                 #
+#######################################
+
+def printWeights(name, weights, lines):
+  '''mean, max, fraction at the cap and n_eff/N = (sum w)^2 / (N sum w^2)'''
+
+  n_eff_frac = weights.sum()**2 / (weights**2).sum() / len(weights)
+  at_cap     = (weights >= w_max - 1e-3).mean()
+
+  line = f"{name:18s} N {len(weights):9d}   mean {weights.mean():.2f}   max {weights.max():.2f}   at cap {100 * at_cap:.3f}%   n_eff/N {n_eff_frac:.2f}"
+  lines.append(line)
+  print(line)
+  return n_eff_frac
+
+
+def plotWeights(df_wrong, flag = ""):
+  '''
+    Distribution of the weights. Look for: no pile-up at the cap, n_eff/N ~ 0.55 - 0.65 (reference).
+    n_eff/N < 1 means the wrong sign statistics is diluted by the weights.
+  '''
+
+  w_peak  = df_wrong["sf_weights"].values[isPeak(df_wrong)]
+  w_near  = df_wrong["sf_weights"].values[isNearSideband(df_wrong)]
+  w_train = df_wrong["sf_weights"].values[isTrainingSideband(df_wrong)]
+
+  lines = []
+  neff_peak  = printWeights("peak"              , w_peak , lines)
+  neff_near  = printWeights("near sidebands"    , w_near , lines)
+  neff_train = printWeights("training sidebands", w_train, lines)
+
+  bins = np.linspace(0, w_max, 41)
+
+  plt.figure(figsize=(8, 6))
+  plt.hist(w_peak , bins=bins, weights=np.ones(len(w_peak )) / len(w_peak ), histtype='step', linewidth=2, color="red" , label=f"peak, n_eff/N = {neff_peak:.2f}")
+  plt.hist(w_near , bins=bins, weights=np.ones(len(w_near )) / len(w_near ), histtype='step', linewidth=2, color="blue", label=f"near sidebands, n_eff/N = {neff_near:.2f}")
+  plt.hist(w_train, bins=bins, weights=np.ones(len(w_train)) / len(w_train), histtype='step', linewidth=2, color="gray", label=f"training sidebands, n_eff/N = {neff_train:.2f}", linestyle="--")
+  plt.yscale('log')
+  plt.xlabel(f'wrong sign weight (capped at {w_max})')
+  plt.ylabel('fraction of wrong sign events')
+  plt.legend()
+  plt.savefig( dt + f"/plots{flag}/weights.pdf", bbox_inches="tight")
+  plt.close()
+
+  with open(dt + "/weights.txt", "w") as f:
+    f.write("\n".join(lines) + "\n")
+
+#######################################
+# Normalisation fit in phiPi_m        #
+#######################################
+
+# Model for the correct sign data in dm = phiPi_m - m(Ds):
+#
+#   correct(dm) = s_mc * [ signal MC(dm) + lambda_hb * Hb MC(dm) ]  +  k * [ wrong sign x weight ](dm)
+#
+#   s_mc      : scale of the signal MC to the data                          (free)
+#   lambda_hb : scale of the Hb MC relative to the signal MC                (counted, fixed in the fit)
+#   k         : normalisation of the combinatorial, should come out ~1      (free)
+#   shift     : mass shift of the MC peak, data vs MC [MeV]                 (free, unless --fixshape)
+#   width     : resolution scale of the MC peak, data vs MC                 (free, unless --fixshape)
+#
+# lambda_hb: the Hb sample also contains the signal decays (gen_sig 0, 1, 10, 11).
+# Counting them in both samples gives the luminosity ratio of the two samples.
+#
+# Fit range: training sidebands + |dm| < 60 MeV. The D+ -> phi pi peak (-138 to -60 MeV) is excluded.
+# Binned Poisson likelihood, errors from the second derivatives (data statistics only).
+
+
+def isFitBin(low, high):
+  '''True for the bins which are fully inside the fit range (low, high = bin edges in MeV)'''
+
+  in_sb1    = (low >= -220) & (high <= -138)
+  in_window = (low >=  -60) & (high <=   60)   # contains the sidebands 2 and 3 and the peak
+  in_sb4    = (low >=   62) & (high <=  185)
+
+  return in_sb1 | in_window | in_sb4
+
+
+def getMcCdf(dm, weights):
+  '''
+    Cumulative distribution of the MC (sorted dm and the running sum of the weights).
+    With it, the MC histogram can be computed for any shift and width, smoothly.
+  '''
+
+  order     = np.argsort(dm, kind="stable")
+  dm_sorted = dm[order]
+  cum_w     = np.cumsum(weights[order])
+
+  return dm_sorted, cum_w
+
+
+def getMcHist(dm_sorted, cum_w, bins, shift, width):
+  '''
+    MC histogram after shifting and widening the peak: dm_new = dm * width + shift.
+    An event lands in [low, high] if its ORIGINAL dm is in [(low - shift) / width, (high - shift) / width].
+  '''
+
+  edges_original = (bins - shift) / width
+  cum_at_edges   = np.interp(edges_original, dm_sorted, cum_w, left=0., right=cum_w[-1])
+  hist           = np.diff(cum_at_edges)
+
+  return hist
+
+
+def getHessian(function, params, steps):
+  '''Second derivatives of the function at params (finite differences)'''
+
+  n       = len(params)
+  hessian = np.zeros((n, n))
+
+  for i in range(n):
+    for j in range(n):
+
+      p_pp = params.copy(); p_pp[i] += steps[i]; p_pp[j] += steps[j]
+      p_pm = params.copy(); p_pm[i] += steps[i]; p_pm[j] -= steps[j]
+      p_mp = params.copy(); p_mp[i] -= steps[i]; p_mp[j] += steps[j]
+      p_mm = params.copy(); p_mm[i] -= steps[i]; p_mm[j] -= steps[j]
+
+      hessian[i, j] = (function(p_pp) - function(p_pm) - function(p_mp) + function(p_mm)) / (4 * steps[i] * steps[j])
+
+  return hessian
+
+
+
+
+
+def fitNorm():
+ 
+  print("=====> Normalisation fit in phiPi_m")
+
+  dsmu_truth = "&&(gen_sig==0)"
+ 
+  # MC, full mass range
+  df_sig    = getDf(mc_path_sig, branches = branches + mc_branches, selection = mc_region_all + correct_sign + trigger + sig_truth , debug = debug)
+  df_hb     = getDf(mc_path_hb , branches = branches + mc_branches, selection = mc_region_all + correct_sign + trigger + hb_truth  , debug = debug)
+  df_hb_sig = getDf(mc_path_hb , branches = branches + mc_branches, selection = mc_region_all + correct_sign + trigger + dsmu_truth, debug = debug)
+ 
+  w_sig    = np.asarray(np.ones(len(df_sig   )) * df_sig   .eval(mc_weight), dtype=np.float64)
+  w_hb     = np.asarray(np.ones(len(df_hb    )) * df_hb    .eval(mc_weight), dtype=np.float64)
+  w_hb_sig = np.asarray(np.ones(len(df_hb_sig)) * df_hb_sig.eval(mc_weight), dtype=np.float64)
+ 
+  # lambda_hb: Ds mu nu in the signal sample / Ds mu nu in the Hb sample
+  n_dsmu_sig = w_sig[df_sig["gen_sig"].values == 0].sum()
+  n_dsmu_hb  = w_hb_sig.sum()
+  lambda_fit = n_dsmu_sig / n_dsmu_hb
+  print(f"=====> lambda_hb = {n_dsmu_sig:.1f} / {n_dsmu_hb:.1f} = {lambda_fit:.4f}")
+ 
+  # combinatorial
+  if args.pnn:
+    comb_weights = df_wrong["sf_weights"].values
+    comb_label   = "wrong sign x pNN weight"
+  else:
+    comb_weights = np.ones(len(df_wrong))
+    comb_label   = "wrong sign"
+ 
+  # histograms in phiPi_m, from m(Ds) - 220 MeV to m(Ds) + 185 MeV
+  bins    = np.arange(dsMass_ - 0.220, dsMass_ + 0.185 + 0.0001, norm_bin)
+  centers = 0.5 * (bins[1:] + bins[:-1])
+ 
+  h_data, _ = np.histogram(df_correct["phiPi_m"], bins=bins)
+  h_comb, _ = np.histogram(df_wrong  ["phiPi_m"], bins=bins, weights=comb_weights)
+  h_sig , _ = np.histogram(df_sig    ["phiPi_m"], bins=bins, weights=w_sig)
+  h_hb  , _ = np.histogram(df_hb     ["phiPi_m"], bins=bins, weights=w_hb)
+  h_mc      = h_sig + lambda_fit * h_hb
+ 
+  # fit range: training sidebands + m(Ds) +- 60 MeV, i.e. without the D+ region (m(Ds) - 138 to m(Ds) - 60 MeV)
+  # (0.0001 GeV margin: bin edges are floating point numbers)
+  in_sb1    = (bins[:-1] > dsMass_ - 0.220 - 0.0001) & (bins[1:] < dsMass_ - 0.138 + 0.0001)
+  in_window = (bins[:-1] > dsMass_ - 0.060 - 0.0001) & (bins[1:] < dsMass_ + 0.060 + 0.0001)
+  in_sb4    = (bins[:-1] > dsMass_ + 0.062 - 0.0001) & (bins[1:] < dsMass_ + 0.185 + 0.0001)
+  fit_bin   = in_sb1 | in_window | in_sb4
+ 
+  # least squares: h_data = s_mc * h_mc + k * h_comb, error of a bin = sqrt(h_data)
+  error  = np.sqrt(np.maximum(h_data[fit_bin], 1))
+  A      = np.stack([h_mc[fit_bin] / error, h_comb[fit_bin] / error], axis=1)
+  b      = h_data[fit_bin] / error
+  result = np.linalg.lstsq(A, b, rcond=None)
+ 
+  s_mc_fit = result[0][0]
+  k_fit    = result[0][1]
+ 
+  covariance = np.linalg.inv(A.T @ A)
+  s_mc_err   = np.sqrt(covariance[0, 0])
+  k_err      = np.sqrt(covariance[1, 1])
+ 
+  h_total = s_mc_fit * h_mc + k_fit * h_comb
+  chi2    = np.sum((h_data[fit_bin] - h_total[fit_bin])**2 / error**2)
+  ndf     = fit_bin.sum() - 2
+ 
+  print(f"=====> combinatorial: {comb_label}")
+  print(f"       s_mc      = {s_mc_fit:.5f} +- {s_mc_err:.5f}")
+  print(f"       k (comb.) = {k_fit:.4f} +- {k_err:.4f}")
+  print(f"       chi2/ndf  = {chi2:.0f}/{ndf}")
+  print( "=====> paste into the pNN settings:")
+  print(f"s_mc          = {s_mc_fit}")
+  print(f"lambda_hb     = {lambda_fit}")
+ 
+  with open(dt + "/norm.json", "w") as f:
+    json.dump({"s_mc": float(s_mc_fit), "s_mc_err": float(s_mc_err), "lambda_hb": float(lambda_fit),
+               "k_comb": float(k_fit), "k_comb_err": float(k_err), "chi2": float(chi2), "ndf": int(ndf), "combinatorial": comb_label}, f, indent=1)
+ 
+  # stacked plot: comb + Hb + signal vs data, ratio pad
+  fig, (ax_top, ax_ratio) = plt.subplots(2, 1, figsize=(8, 8), sharex=True, gridspec_kw={"height_ratios": [2.4, 1.1], "hspace": 0.05})
+ 
+  ax_top.hist([centers, centers, centers], bins=bins, weights=[k_fit * h_comb, s_mc_fit * lambda_fit * h_hb, s_mc_fit * h_sig],
+              stacked=True, histtype='stepfilled', color=["gray", "cornflowerblue", "orange"],
+              label=[f"comb. ({comb_label}), k = {k_fit:.3f}", f"Hb, lambda_hb = {lambda_fit:.3f}", f"signal, s_mc = {s_mc_fit:.4g}"])
+  ax_top.errorbar(centers, h_data, yerr=np.sqrt(h_data), fmt='o', markersize=3, color='black', label='Correct sign')
+  ax_top.set_ylabel(f'Events / {norm_bin * 1000:.1f} MeV')
+  ax_top.set_title(f'chi2/ndf = {chi2:.0f}/{ndf}, grey: not fitted', loc='left')
+  ax_top.legend(loc='upper left', fontsize=9)
+ 
+  ratio = h_data / np.where(h_total > 0, h_total, np.nan)
+  ax_ratio.errorbar(centers, ratio, yerr=np.sqrt(h_data) / np.where(h_total > 0, h_total, np.nan), fmt='o', markersize=3, color='black')
+  ax_ratio.axhline(1, color='black', linestyle='--')
+  ax_ratio.set_ylim(0.8, 1.2)
+  ax_ratio.set_ylabel('Data / fit')
+  ax_ratio.set_xlabel('phiPi_m [GeV]')
+ 
+  # grey: not fitted (D+ region)
+  ax_top  .axvspan(dsMass_ - 0.138, dsMass_ - 0.060, color='gray', alpha=0.2)
+  ax_ratio.axvspan(dsMass_ - 0.138, dsMass_ - 0.060, color='gray', alpha=0.2)
+ 
+  plt.savefig( dt + "/plots_pimu/norm_fit.pdf", bbox_inches="tight")
+  plt.close()
+ 
+
+#def plotKS(model, X_train, y_train, X_test, y_test, flag = ""):
+def plotKS(model, y_pred_train, y_train, y_pred_test, y_test, flag = ""):
+
+  # we only have class 0 and class 1, plot them on one.
+
+
+
+
+  for i in [0,1]:
+
+    #select only events where the true class is class {i}
+    scores_train = y_pred_train[y_train == i]
+    scores_test  = y_pred_test [y_test  == i]
+
+    if i == 0:
+      scores_train = 1 - scores_train # get score for class 0
+      scores_test  = 1 - scores_test # get score for class 0
+
+    #np.savetxt(f"{path}/scoretrain_{i}.csv", scores_train, delimiter = ",")
+    #np.savetxt(f"{path}/scoretest_{i}.csv" , scores_test , delimiter = ",")
+    #fill root histos and do KS test
+
+    c1=ROOT.TCanvas()
+
+    h1_min = min(scores_train)
+    h1_max = max(scores_train)
+ 
+    h2_min = min(scores_test)
+    h2_max = max(scores_test)
+   
+    start = min([h1_min, h2_min])
+    stop  = max([h1_max, h2_max])
+ 
+    if not np.isfinite(start) or not np.isfinite(stop) or start == stop:
+      start, stop = 0.0, 1.0
+    h1 = ROOT.TH1F(f'train_{i}', f'train_{i}', 100, start, stop)
+    h2 = ROOT.TH1F(f'test_{i}' , f'test_{i}' , 100, start, stop)
+
+    for s_train in scores_train:
+      h1.Fill(float(s_train))
+    for s_test in scores_test:
+      h2.Fill(float(s_test))
+
+    if h1.Integral()!=0: h1.Scale(1./h1.Integral())
+    if h2.Integral()!=0: h2.Scale(1./h2.Integral())
+
+    # add to average
+    h1.GetXaxis().SetTitle("score")
+    h1.GetYaxis().SetRangeUser(0, max([h2.GetMaximum(),h1.GetMaximum()])*1.6)
+
+    if i == 0:
+      h1.SetFillColor(ROOT.kBlue)
+      h1.SetLineColor(ROOT.kBlue)
+    else:
+      h1.SetFillColor(ROOT.kRed)
+      h1.SetLineColor(ROOT.kRed)
+
+    h1.SetFillStyle(3345)
+    h1.Draw('HIST E')
+    h1.Draw('E SAME')
+    h2.SetLineColor(ROOT.kBlack)
+    h2.SetMarkerStyle(8)
+    h2.SetMarkerSize(0.5)
+    h2.SetMarkerColor(ROOT.kBlack)
+    h2.Draw('EP SAME')
+
+    ks_score = h1.KolmogorovTest(h2)
+    xpos1 = 0.11 
+    xpos2 = 0.5
+    ks_value = ROOT.TPaveText(xpos1, 0.76, xpos2, 0.80, 'nbNDC')
+    ks_value.AddText(f'KS score of class {i} = {round(ks_score,3)}')
+    ks_value.SetFillColor(0)
+    ks_value.Draw('EP SAME')
+
+    xpos1 = 0.11 
+    xpos2 = 0.5
+    leg = ROOT.TLegend(xpos1,.82,xpos2,.88)
+    leg.AddEntry(h1 ,'Training' ,'F' )
+    leg.AddEntry(h2 ,'Validation' ,'EP' )
+    leg.Draw("SAME")
+
+    c1.SaveAs( dt + f"/plots{flag}/KS_test_class{i}.pdf")
+    c1.Close()
+    del c1
+ 
+
+
+#######################################
+# Run the validation                  #
+#######################################
+
+# ROC of the out-of-fold score
+plotRoc(df_wrong, df_correct, flag = "_pimu")
+
+if not args.pnn:
+
+  #plot loss
+  plotLoss(history_0, 0, flag = "_pimu")
+  plotLoss(history_1, 1, flag = "_pimu")
+  plotLoss(history_2, 2, flag = "_pimu")
+  plotLoss(history_3, 3, flag = "_pimu")
+  plotLoss(history_4, 4, flag = "_pimu")
+
+  #plot KS test: the model of fold 0 on the events it was trained on vs the events it never saw (data only, no MC)
+  prob_fold0 = getProb(model_0, prep_0, df_train)
+  is_data    = df_train["weight"].values > 0
+  is_seen    = (df_train["event"].values % n_folds != 0) & is_data
+  is_unseen  = (df_train["event"].values % n_folds == 0) & is_data
+  plotKS(model_0, prob_fold0[is_seen], df_train["target"].values[is_seen], prob_fold0[is_unseen], df_train["target"].values[is_unseen], flag = "_pimu")
+
+# calibration in phiPi_m: correct / (wrong x weight) should be ~1 in all training sidebands
+plotCalib(df_wrong, df_correct, flag = "_pimu")
+
+# weight distribution
+plotWeights(df_wrong, flag = "_pimu")
+
+# normalisation fit: s_mc and lambda_hb (only with --norm)
+if args.norm:
+  fitNorm()
+
+# closure in the near sidebands (35 < |dm| < 60 MeV)
+#plotHist(df_wrong ,df_correct, "score0", 30,0,  1          , flag = "_pimu", region = "")
+#plotHist(df_wrong ,df_correct, "score1", 30,0,  1          , flag = "_pimu", region = "")
+#plotHist(df_wrong ,df_correct, "score2", 30,0,  1          , flag = "_pimu", region = "")
+#plotHist(df_wrong ,df_correct, "score3", 30,0,  1          , flag = "_pimu", region = "")
+#plotHist(df_wrong ,df_correct, "score4", 30,0,  1          , flag = "_pimu", region = "")
+#plotHist(df_wrong ,df_correct, "score5", 30,0,  1          , flag = "_pimu", region = "")
+#plotHist(df_wrong ,df_correct, "score6", 30,0,  1          , flag = "_pimu", region = "")
+
+plotHist(df_wrong ,df_correct, "phiPi_deltaR", 20, 0 ,0.5  , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "dsMu_deltaR", 20, 0 ,1     , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "kk_deltaR", 20, 0 ,0.3     , flag = "_pimu", region = "sb")
+
+plotHist(df_wrong ,df_correct, "bs_pt_coll", 20, 0 ,30     , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "bs_pt_lhcb_alt", 20, 0 ,30 , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "bs_pt_reco_2", 20, 0 ,30   , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "bs_pt_reco_1", 20, 0 ,30   , flag = "_pimu", region = "sb")
+
+#plotHist(df_wrong ,df_correct, "dsMu_m", 25,2, 5.366       , flag = "_pimu", region = "")
+plotHist(df_wrong ,df_correct, "dsMu_m", 25,2, 5.366       , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "dsMu_m", 25,5.366, 8.0       , flag = "_pimu", region = "sb")
+#plotHist(df_wrong ,df_correct, "phiPi_m", 20, 1.91, 2.028  , flag = "_pimu", region = "")
+plotHist(df_wrong ,df_correct, "phiPi_m", 20, 1.8, 2.1  , flag = "_pimu", region = "sb")
+
+plotHist(df_wrong ,df_correct, "q2_coll", 20, 0 ,12        , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "q2_lhcb_alt", 20, 0 ,12    , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "q2_reco_1", 20, 0 ,12      , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "q2_reco_2", 20, 0 ,12      , flag = "_pimu", region = "sb")
+
+plotHist(df_wrong ,df_correct, "mu_pt", 30,  7, 15         , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "pi_pt", 20,  0, 6          , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "k1_pt", 20,  0, 6          , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "k2_pt", 20,  0, 6          , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "mu_eta", 25,  -2.4, 2.4    , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "pi_eta", 25,  -2.4, 2.4    , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "k1_eta", 25,  -2.4, 2.4    , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "k2_eta", 25,  -2.4, 2.4    , flag = "_pimu", region = "sb")
+
+plotHist(df_wrong ,df_correct, "m2_miss_coll", 20, 0 ,6    , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "m2_miss_lhcb_alt", 20, 0 ,6    , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "m2_miss_reco_1", 20, 0 ,6    , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "m2_miss_reco_2", 20, 0 ,6    , flag = "_pimu", region = "sb")
+
+plotHist(df_wrong ,df_correct, "pt_miss_coll"    , 20, 0 ,30    , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "pt_miss_lhcb_alt", 20, 0 ,30    , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "pt_miss_reco_1"  , 20, 0 ,30    , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "pt_miss_reco_2"  , 20, 0 ,30    , flag = "_pimu", region = "sb")
+
+
+plotHist(df_wrong ,df_correct, "cosPiK1", 20, -1 ,1        , flag = "_pimu", region = "sb")
+
+plotHist(df_wrong ,df_correct, "cosMuW_coll"    , 20, -1 ,1, flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "cosMuW_lhcb_alt", 20, -1 ,1, flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "cosMuW_reco_1"  , 20, -1 ,1, flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "cosMuW_reco_2"  , 20, -1 ,1, flag = "_pimu", region = "sb")
+
+plotHist(df_wrong ,df_correct, "e_star_coll", 25,0, 3      , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "e_star_lhcb_alt", 25,0, 3  , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "e_star_reco_1", 25,0, 3    , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "e_star_reco_2", 25,0, 3    , flag = "_pimu", region = "sb")
+
+plotHist(df_wrong ,df_correct, "sv_chi2", 25,0, 10         , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "tv_chi2", 25,0,  7         , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "fv_chi2", 25,0,  5         , flag = "_pimu", region = "sb")
+
+plotHist(df_wrong ,df_correct, "lxy_ds_sig", 25,0,  10        , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "lxy_bs_sig", 25,0,  10        , flag = "_pimu", region = "sb")
+
+plotHist(df_wrong ,df_correct, "signed_decay_ip3d_mu_ds_sv", 30,-0.5,  0.5        , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "rel_iso_03_pv", 30,0,  1.0        , flag = "_pimu", region = "sb")
+
+plotHist(df_wrong ,df_correct, "photon_pt" , 30,0,  2.0          , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "dsPhoton_m", 30,2.0,  2.3        , flag = "_pimu", region = "sb")
+
+plotHist(df_wrong ,df_correct, "dxy_mu_sig_pv", 30, 0.0,  20        , flag = "_pimu", region = "sb")
+
+
+# chi2 table of the closure plots
+with open(dt + "/closure.txt", "w") as f:
+  f.write("\n".join(closure_lines) + "\n")
+print("\n".join(closure_lines))
+
+print(f"Done: {dt}")
