@@ -85,9 +85,9 @@ data_path_rs = []
 #  data_path_rs.append(f_right) 
 #  print(f"appending: {f_right}")
 
-
-f_wrong = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/data_bph1WS_2026_12_01_01_03_04/*"
-f_right = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/data_bph1_2026_12_01_01_03_04/*"
+model = "2026_12_09_17_13_44"
+f_wrong = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/data_bph1WS_{model}/*"
+f_right = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/data_bph1_{model}/*"
 
 print(f"appending: {f_wrong}")
 print(f"appending: {f_right}")
@@ -112,8 +112,8 @@ mc_path_hb  = []
 #  print(f"appending MC: {mc_path_hb[-1]}")
 
 
-f_sig = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/sig_2026_12_01_01_03_04/*"
-f_hb  = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/hb_2026_12_01_01_03_04/*"
+f_sig = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/sig_{model}/*"
+f_hb  = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/hb_{model}/*"
 
 mc_path_sig.append(f_sig)
 mc_path_hb.append(f_hb)
@@ -346,111 +346,125 @@ trigger = " "
 
 features = [
 
-    #"score0",
-    #"score1",
-    #"score2",
-    #"score3",
-    #"score4",
-    #"score5",
+    "score0",
+    "score1",
+    "score2",
+    "score3",
+    "score4",
+    "score5",
     #"score6",
-
-
-    #"phiPi_deltaR", 
-    #"kk_deltaR", 
-    #"dsMu_deltaR", 
-
-    #"bs_pt_coll", 
-    #"bs_pt_lhcb_alt", 
-    #"bs_pt_reco_1", 
-    #"bs_pt_reco_2", 
-
-    "dsMu_m", 
-    #"phiPi_m", 
-
-    #"q2_coll", 
-    #"q2_lhcb_alt", 
-    #"q2_reco_1", 
-    #"q2_reco_2", 
-
-    "pi_pt",
-    "pi_eta",
-    "mu_pt",
-    "mu_eta",
-    "k1_pt",
-    "k1_eta",
-    "k2_pt",
-    "k2_eta",
-
-    #"pt_miss_coll",  
-    #"pt_miss_lhcb_alt",  
-    #"pt_miss_reco_1",  
-    #"pt_miss_reco_2",  
-
-    #"m2_miss_coll",  
-    #"m2_miss_lhcb_alt",  
-    #"m2_miss_reco_1",  
-    #"m2_miss_reco_2",  
-
-    "cosPiK1", 
-
-    "cosMuW_coll",
-    "cosMuW_lhcb_alt",
-    "cosMuW_reco_1",
-    "cosMuW_reco_2",
     
-    #"e_star_coll",
-    #"e_star_lhcb_alt",
-    #"e_star_reco_1",
-    #"e_star_reco_2",
-
-    #"fv_chi2",
-    #"tv_chi2",
-    #"sv_chi2",
-
-    #"lxy_ds", 
-
-    #"mu_is_global", 
-    #"mu_id_medium", 
-
-    #"disc_negativity",
-    #"ds_vtx_cosine_xyz_pv",
-    #"kappa",
-
-    #'lxy_bs_sig',
-    #'lxy_ds_sig',
+    # helicity
+    'cosPhiDs_lhcb_alt',
+    'cosPhiDs_reco_1',
+    'cosPhiDs_reco_2',
     
-    #'dxy_mu_pv',
-    'dxy_mu_sig_pv',
-    #'dxy_mu_err_pv',
+    'cosMuW_lhcb_alt',
+    #'cosMuW_reco_1',
+    #'cosMuW_reco_2',
+    
+    'cosPlaneDs_lhcb_alt',
+    'cosPlaneDs_reco_1',
+    'cosPlaneDs_reco_2',
+    
+    'cosPiK1',
+    
+    # vertex info
+    #'fv_chi2', # dont take prob, they can hit the prec. limit when small!
+    #'tv_chi2', # "
+    #'sv_chi2', # "
+    
+    # displacement
+    'lxyz_bs_sig', #contains nans
+    'lxyz_ds_sig', #contains nans
+    
+    #'dxy_mu_sig_pv',
     #'dxy_mu_sig_sv',
-
+    
+    # kinematics
+    'mu_pt',
+    'mu_eta',
+    'pi_pt',
+    #'pi_eta',
+    'k1_pt',
+    #'k1_eta',
+    'k2_pt',
+    #'k2_eta',
+    
+    # masses
+    #'kk_m',
+    #'phiPi_m',
+    #'dsMu_m',
+    
+    # delta R
+    #'kk_deltaR',
+    #'phiPi_deltaR',
+    #'dsMu_deltaR',
+    
+    # q2 and co
+    
+    'bs_pt_lhcb_alt',
+    'e_star_lhcb_alt',
+    'q2_lhcb_alt',
+    'm2_miss_lhcb_alt',
+    'pt_miss_lhcb_alt',
+    
+    'bs_pt_reco_1',
+    'e_star_reco_1',
+    'q2_reco_1',
+    'pt_miss_reco_1',
+    'm2_miss_reco_1',
+    
+    'bs_pt_reco_2',
+    'e_star_reco_2',
+    'q2_reco_2',
+    'pt_miss_reco_2',
+    'm2_miss_reco_2',
+    
+    #'disc_negativity',
+    #'ds_vtx_cosine_xy_pv',
+    #'kappa',
+    
     #'signed_decay_ip3d_mu_ds_sv',
-    #'signed_decay_ip3d_mu_bs_sv',
+    'signed_decay_ip3d_mu_bs_sv',
     
     #'rel_iso_03',
-    #'rel_iso_03_pv',
+    'rel_iso_03_pv',
     #'rel_iso_03_sv',
     #'rel_iso_03_ds_sv',
     #'rel_iso_03_tv',
-  
-    #'photon_pt',
-    #'dsPhoton_m', 
+    
+    "e_gamma",
+    
+    "photon_pt",
+    "gamma_dm",
+    #"dsPhotonMu_m",
+    
+    "bs_mass_corr",
+    #"bs_mass_corr",
+    #"bs_mass_corr_photon)",
+    #"ds_perp",
+    #"ds_perp_photon",
+    "ds_mu_perp",
+    #"ds_mu_perp_photon"
+    
+    'ds_rf_cos_pi'       ,
+    'ds_rf_psi'          ,
+    'ds_rf_cos_k'        ,
+    'ptfrac_pi'          ,
+    'ptfrac_kss'         ,
+    'efrac_kss_kk'       ,
+    'm_kos_pi'           ,
+    'm_kos_kss2pi'       ,
+    
+    
 
 
     "phiPi_m", # the mass: input of the parametric NN, MUST be the LAST feature
 
 ]
 
-branches = [
-
-    #"score0",
-    #"score1",
-    #"score2",
-    #"score3",
-    #"score4",
-    #"score5",
-    #"score6",
-
+add_branches = [
 
     "q2_coll",
     "q2_lhcb_alt",
@@ -539,11 +553,7 @@ branches = [
     'signed_decay_ip3d_mu_ds_sv',
     'signed_decay_ip3d_mu_bs_sv',
     
-    #'rel_iso_03',
     'rel_iso_03_pv',
-    #'rel_iso_03_sv',
-    #'rel_iso_03_ds_sv',
-    #'rel_iso_03_tv',
    
     'ds_perp',
     'bs_mass_corr', 
@@ -555,21 +565,8 @@ branches = [
 ]
 
 #needed for selection
-#branches = features + [
-#    "event",
-#    "q2_lhcb_alt",
-#    "bs_pt_coll",
-#    "phiPi_deltaR",
-#    #"phiPi_m",
-#    "k1_pt",
-#    "k2_pt",
-#    "k1_eta",
-#    "k2_eta",
-#    "e_star_coll",
-#    "lxy_ds",
-#    "dxy_mu_sig_pv"
-#
-#]
+
+branches = list(set(features + add_branches))
 
 #MC: needed for the truth selection
 mc_branches = ["gen_sig", "gen_match_success", "gen_same_mother", "trigger_sf", "w_pu"]
@@ -711,6 +708,9 @@ def trainFold(df_train, fold):
   '''
 
   print(f"=====> Training fold {fold}")
+  t0 = time.time()
+  keras.backend.clear_session()
+
   keras.utils.set_random_seed(100 + fold)
   print(f"GPUs: {tf.config.list_physical_devices('GPU')}")
 
@@ -722,9 +722,13 @@ def trainFold(df_train, fold):
   is_val = rng.random(len(df_fold)) < val_fraction
   df_tr  = df_fold[~is_val]
   df_val = df_fold[ is_val]
+  print(f"       events of the fold selected   : {time.time() - t0:6.1f} s")
 
   # preprocessing: fitted on the training events only
   prep = fitPreprocessing(df_tr)
+  print(f"       preprocessing fitted          : {time.time() - t0:6.1f} s")
+
+
 
   x_tr  = applyPreprocessing(df_tr, prep)
   y_tr  = df_tr["target"].values.astype(np.float32)
@@ -733,9 +737,12 @@ def trainFold(df_train, fold):
   x_val = applyPreprocessing(df_val, prep)
   y_val = df_val["target"].values.astype(np.float32)
   w_val = df_val["weight"].values.astype(np.float32)
+  print(f"       inputs prepared               : {time.time() - t0:6.1f} s")
 
   model = makeModel(x_tr.shape[1])
   model.compile(optimizer=getOptimizer(), loss="binary_crossentropy")
+  print(f"       model built                   : {time.time() - t0:6.1f} s")
+
 
   # the best model (lowest validation loss) is written to this file during the training
   weights_file = dt + f"/model_fold{fold}.weights.h5"
@@ -746,11 +753,19 @@ def trainFold(df_train, fold):
     keras.callbacks.ModelCheckpoint(weights_file, monitor="val_loss", save_best_only=True, save_weights_only=True),
   ]
 
-  # the loss of every event is multiplied by its sample_weight (negative for the MC)
-  fit = model.fit(x_tr, y_tr, sample_weight=w_tr,
-                  validation_data=(x_val, y_val, w_val),
-                  epochs=epochs, batch_size=batch_size, validation_batch_size=65536,
-                  shuffle=True, callbacks=callbacks, verbose=2)
+
+  train_data = tf.data.Dataset.from_tensor_slices((x_tr, y_tr, w_tr))
+  train_data = train_data.shuffle(len(y_tr), seed=100 + fold, reshuffle_each_iteration=True)
+  train_data = train_data.batch(batch_size).prefetch(tf.data.AUTOTUNE)
+ 
+  val_data   = tf.data.Dataset.from_tensor_slices((x_val, y_val, w_val))
+  val_data   = val_data.batch(65536).prefetch(tf.data.AUTOTUNE)
+  print(f"       data pipeline ready           : {time.time() - t0:6.1f} s")
+ 
+  # the loss of every event is multiplied by its weight (third element of the data: negative for the MC)
+  fit = model.fit(train_data, validation_data=val_data, epochs=epochs, callbacks=callbacks, verbose=2)
+
+  print(f"       training finished             : {time.time() - t0:6.1f} s")
 
   # take the best model, not the last one
   model.load_weights(weights_file)
