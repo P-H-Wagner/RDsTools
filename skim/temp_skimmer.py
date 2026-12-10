@@ -5,6 +5,7 @@ import os
 import sys
 import numpy as np
 
+ROOT.EnableImplicitMT(int(os.environ.get("SLURM_CPUS_PER_TASK", 1)))
 selec= "HOOK_SELECTION"
 
 # skim it!
@@ -759,7 +760,7 @@ double get_dsMu_m(
 ''')
 
 ROOT.gInterpreter.Declare(r'''
-double get_phiPi_m(
+double get_KPiPi_m(
     float k1_pt, float k1_eta, float k1_phi,
     float k2_pt, float k2_eta, float k2_phi, float k2_m,
     float pi_pt, float pi_eta, float pi_phi, float pi_m
@@ -778,7 +779,28 @@ double get_phiPi_m(
 ''')
 
 ROOT.gInterpreter.Declare(r'''
-double get_phi_m(
+double get_pKPi_m(
+    float k1_pt, float k1_eta, float k1_phi,
+    float k2_pt, float k2_eta, float k2_phi, float k2_m,
+    float pi_pt, float pi_eta, float pi_phi, float pi_m
+) {
+
+    // proton mass hypothesis for k1
+    ROOT::Math::PtEtaPhiMVector k1(k1_pt, k1_eta, k1_phi, 0.938272);
+
+    // originals 
+    ROOT::Math::PtEtaPhiMVector k2(k2_pt, k2_eta, k2_phi, k2_m);
+    ROOT::Math::PtEtaPhiMVector pi(pi_pt, pi_eta, pi_phi, pi_m);
+
+    // invariant mass 
+    return (k1 + k2 + pi).M();
+}
+''')
+
+
+
+ROOT.gInterpreter.Declare(r'''
+double get_KPi_m(
     float k1_pt, float k1_eta, float k1_phi,
     float k2_pt, float k2_eta, float k2_phi, float k2_m,
     float pi_m
@@ -814,6 +836,211 @@ ROOT.gInterpreter.Declare(r'''
   
 '''
 )
+
+
+##########
+# DALITZ #
+##########
+dalitz_header_dir = "/work/pahwagne/RDsTools/corrections/ds_dalitz_weight/cpp/"   
+dalitz_json       = "/work/pahwagne/RDsTools/corrections/ds_dalitz_weight/ds_dalitz_weights_x10.json"
+
+ROOT.gInterpreter.AddIncludePath(dalitz_header_dir)
+ROOT.gInterpreter.Declare('#include <cmath>')
+ROOT.gInterpreter.Declare('#include "DsDalitzWeight.h"')
+
+
+ROOT.gInterpreter.Declare(rf'''
+DsDalitzWeight& get_dalitz_weighter(){{
+    static DsDalitzWeight dw("{dalitz_json}");
+    return dw;
+}}
+
+double get_dalitz_weight(double k1_pt, double k1_eta, double k1_phi, int k1_charge,
+                         double k2_pt, double k2_eta, double k2_phi, int k2_charge,
+                         double pi_pt, double pi_eta, double pi_phi, int pi_charge){{
+
+    // failed gen matching (e.g. default -99 values)
+    if (k1_pt <= 0 || k2_pt <= 0 || pi_pt <= 0) return 1.0;
+
+    // kaons must have opposite charge, otherwise this is not a Ds -> K K pi candidate
+    if (k1_charge * k2_charge >= 0) return 1.0;
+
+    // assign K+ and K- by charge
+    double kp_pt, kp_eta, kp_phi, km_pt, km_eta, km_phi;
+    if (k1_charge > 0){{
+        kp_pt = k1_pt; kp_eta = k1_eta; kp_phi = k1_phi;
+        km_pt = k2_pt; km_eta = k2_eta; km_phi = k2_phi;
+    }} else {{
+        kp_pt = k2_pt; kp_eta = k2_eta; kp_phi = k2_phi;
+        km_pt = k1_pt; km_eta = k1_eta; km_phi = k1_phi;
+    }}
+
+    return get_dalitz_weighter().weightPtEtaPhi(kp_pt, kp_eta, kp_phi,
+                                                km_pt, km_eta, km_phi,
+                                                pi_pt, pi_eta, pi_phi,
+                                                pi_charge > 0 ? +1 : -1);
+}}
+''')
+
+
+######################
+# BS KINEMATICS RICC #
+######################
+
+bspt_header_dir = "/work/pahwagne/RDsTools/corrections/bs_kinematics_ricc/bs_pt_weight/cpp/"      
+bspt_json       = "/work/pahwagne/RDsTools/corrections/bs_kinematics_ricc/bs_pt_weight/bs_pt_weights_all_evt.json"
+
+ROOT.gInterpreter.AddIncludePath(bspt_header_dir)
+ROOT.gInterpreter.Declare('#include <string>')
+ROOT.gInterpreter.Declare('#include <vector>')
+ROOT.gInterpreter.Declare('#include "BsPtWeight.h"')
+
+ROOT.gInterpreter.Declare(rf'''
+BsPtWeight& get_bs_pt_weighter(){{
+    static BsPtWeight bw("{bspt_json}");
+    return bw;
+}}
+
+const std::vector<std::string>& get_bs_pt_variations(){{
+    static const std::vector<std::string> vars(get_bs_pt_weighter().variations().begin(),
+                                               get_bs_pt_weighter().variations().end());
+    return vars;
+}}
+
+// nominal
+double get_bs_pt_weight(double bs_pt){{
+    if (!(bs_pt > 0)) return 1.0;                 // no gen match / nan
+    return get_bs_pt_weighter().weightPt(bs_pt);
+}}
+
+''')
+
+
+############################
+# additional branches RICC #
+############################
+
+ROOT.gInterpreter.Declare(r'''
+#include "Math/Vector4D.h"
+#include "Math/Vector3D.h"
+#include "Math/VectorUtil.h"
+#include "ROOT/RVec.hxx"
+#include <cmath>
+
+ROOT::VecOps::RVec<double> get_ds_geometry(
+    float k1_pt, float k1_eta, float k1_phi, int k1_charge,
+    float k2_pt, float k2_eta, float k2_phi, int k2_charge,
+    float pi_pt, float pi_eta, float pi_phi, int pi_charge
+) {
+    using P4   = ROOT::Math::PtEtaPhiMVector;
+    using XYZT = ROOT::Math::PxPyPzEVector;
+    using V3   = ROOT::Math::XYZVector;
+    using ROOT::Math::VectorUtil::boost;
+
+    // PDG masses
+    const double mK  = 0.493677;
+    const double mPi = 0.13957039;
+
+    // --- charge-based kaon assignment (kaons are pt-sorted in the tree) ---
+    // K_ss = kaon with the same charge as the pion, K_os = the other one.
+    // If both kaons carry the pion's charge (wrong-sign combos), k1 is taken as K_ss.
+    const bool k1_is_ss = (k1_charge * pi_charge > 0);
+
+    const float kss_pt  = k1_is_ss ? k1_pt  : k2_pt;
+    const float kss_eta = k1_is_ss ? k1_eta : k2_eta;
+    const float kss_phi = k1_is_ss ? k1_phi : k2_phi;
+    const float kos_pt  = k1_is_ss ? k2_pt  : k1_pt;
+    const float kos_eta = k1_is_ss ? k2_eta : k1_eta;
+    const float kos_phi = k1_is_ss ? k2_phi : k1_phi;
+
+    XYZT kss(P4(kss_pt, kss_eta, kss_phi, mK));
+    XYZT kos(P4(kos_pt, kos_eta, kos_phi, mK));
+    XYZT pi (P4(pi_pt,  pi_eta,  pi_phi,  mPi));
+
+    XYZT kk = kss + kos;
+    XYZT ds = kk + pi;
+
+    // --- Ds rest frame ---
+    auto bDs    = ds.BoostToCM();
+    XYZT pi_ds  = boost(pi,  bDs);
+    XYZT kss_ds = boost(kss, bDs);
+
+    V3 z     = ds.Vect().Unit();          // Ds lab flight direction
+    V3 piDir = pi_ds.Vect().Unit();
+
+    // 1) cos theta*_pi
+    const double cos_pi = z.Dot(piDir);
+
+    // 2) psi: azimuth of K_ss about the pi axis, measured from the (z, pi) plane
+    V3 e1 = (z - z.Dot(piDir) * piDir).Unit();
+    V3 e2 = piDir.Cross(e1);
+    V3 k  = kss_ds.Vect();
+    const double psi = std::atan2(k.Dot(e2), k.Dot(e1));
+
+    // 3) cos angle between K_ss and pi in the KK rest frame
+    auto bKK    = kk.BoostToCM();
+    XYZT kss_kk = boost(kss, bKK);
+    XYZT pi_kk  = boost(pi,  bKK);
+    const double cos_k = kss_kk.Vect().Unit().Dot(pi_kk.Vect().Unit());
+
+    // 4-5) pt fractions
+    const double ds_pt      = ds.Pt();
+    const double ptfrac_pi  = pi.Pt()  / ds_pt;
+    const double ptfrac_kss = kss.Pt() / ds_pt;
+
+    // 6) energy fraction of K_ss in the KK pair
+    const double efrac_kss = kss.E() / (kss.E() + kos.E());
+
+    // 7) m(K_os pi)
+    const double m_kos_pi = (kos + pi).M();
+
+    // 8) m(K_os, K_ss) with the pion mass assigned to K_ss
+    XYZT kss_as_pi(P4(kss_pt, kss_eta, kss_phi, mPi));
+    const double m_kos_kss2pi = (kos + kss_as_pi).M();
+
+    return {cos_pi, psi, cos_k, ptfrac_pi, ptfrac_kss, efrac_kss, m_kos_pi, m_kos_kss2pi};
+}
+''')
+
+
+ROOT.gInterpreter.Declare(r'''
+#include "Math/Vector4D.h"
+#include <cmath>
+
+double get_e_hash_mu(
+    float bs_pt, float bs_eta, float bs_phi,
+    float k1_pt, float k1_eta, float k1_phi,
+    float k2_pt, float k2_eta, float k2_phi,
+    float pi_pt, float pi_eta, float pi_phi,
+    float mu_pt, float mu_eta, float mu_phi
+) {
+    using P4   = ROOT::Math::PtEtaPhiMVector;
+    using XYZT = ROOT::Math::PxPyPzEVector;
+
+    // PDG masses
+    const double mBs = 5.36693;
+    const double mK  = 0.493677;
+    const double mPi = 0.13957039;
+    const double mMu = 0.1056583755;
+
+    XYZT bs(P4(bs_pt, bs_eta, bs_phi, mBs));
+    XYZT k1(P4(k1_pt, k1_eta, k1_phi, mK));
+    XYZT k2(P4(k2_pt, k2_eta, k2_phi, mK));
+    XYZT pi(P4(pi_pt, pi_eta, pi_phi, mPi));
+    XYZT mu(P4(mu_pt, mu_eta, mu_phi, mMu));
+
+    // W* = Bs - Ds
+    XYZT q = bs - (k1 + k2 + pi);
+    const double q2 = q.M2();
+
+    // undefined for q^2 <= 0
+    if (q2 <= 0.) return -999.;
+
+    // E_mu in the W* rest frame: (q . p_mu) / sqrt(q^2)
+    return q.Dot(mu) / std::sqrt(q2);
+}
+''')
+
 
 
 print("====> Define branch and create snapshot")

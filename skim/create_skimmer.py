@@ -54,8 +54,8 @@ if args.hammered:
 else:
   dt_out = dt_in 
 
-queue = 'short' 
-time = 20
+queue = 'standard' 
+time = 180
 nevents = -1
 filesPerJob = 10
 
@@ -92,6 +92,12 @@ if not os.path.exists(f"./{dt_in}_{args.selection}/"):
   os.makedirs(f"{dt_in}_{args.selection}/errs")
 
 
+bspt_json = "/work/pahwagne/RDsTools/corrections/bs_kinematics_ricc/bs_pt_weight/bs_pt_weights_all_evt.json"
+with open(bspt_json) as f:
+    J = json.load(f)
+bs_pt_variations = [f"{v['name']}_{d}" for v in J["smooth"]["stat_variations"] for d in ("up", "down")]
+print(bs_pt_variations)
+
 ###############################
 # Corrections and systematics #
 ###############################
@@ -113,31 +119,52 @@ if args.channel == "sig":
 
   forLoop += f"\n.Define  ('gen_bs_y'          ,'get_rapidity(gen_bs_eta, gen_bs_phi, gen_bs_pt, gen_bs_m)') \\"
   forLoop += f"\n.Define  ('gen_abs_bs_y'      ,'abs(gen_bs_y)                                           ') \\"
-  forLoop += f"\n.Define  ('w_bs_kin'          ,'get_w_bs_kin(gen_bs_pt, gen_abs_bs_y)                   ') \\"
-  forLoop += f"\n.Define  ('w_bs_kin_up'       ,'get_w_bs_kin_up(gen_bs_pt, gen_abs_bs_y)                ') \\"
-  forLoop += f"\n.Define  ('w_bs_kin_down'     ,'get_w_bs_kin_down(gen_bs_pt, gen_abs_bs_y)              ') \\"
+  forLoop += f"\n.Define  ('w_bs_kin_old'      ,'get_w_bs_kin(gen_bs_pt, gen_abs_bs_y)                   ') \\"
+  forLoop += f"\n.Define  ('w_bs_kin'          ,'1.0') \\"
+  forLoop += f"\n.Define  ('w_bs_kin_up'       ,'1.0 + abs(1 - get_bs_pt_weight(gen_bs_pt))') \\"
+  forLoop += f"\n.Define  ('w_bs_kin_down'     ,'1.0 - abs(1 - get_bs_pt_weight(gen_bs_pt))') \\"
+  forLoop += f"\n.Define  ('w_bs_kin_up_old'   ,'get_w_bs_kin_up(gen_bs_pt, gen_abs_bs_y)                ') \\"
+  forLoop += f"\n.Define  ('w_bs_kin_down_old' ,'get_w_bs_kin_down(gen_bs_pt, gen_abs_bs_y)              ') \\"
 
   forLoop += f"\n.Define  ('abs_mu_eta'        ,'abs(mu_eta)                                             ') \\"
-  forLoop += f"\n.Define  ('dxy_mu_err_pv_corr','get_corr_dxy(mu_pt, abs_mu_eta, dxy_mu_err_pv)          ') \\"
+  forLoop += f"\n.Define  ('dxy_mu_err_pv_corr','get_corr_dxy(mu_pt_old, abs_mu_eta, dxy_mu_err_pv)          ') \\"
   forLoop += f"\n.Define  ('dxy_mu_sig_pv_corr','dxy_mu_pv/dxy_mu_err_pv_corr          ') \\"
 
-  forLoop += f"\n.Define  ('trigger_sf'        ,'get_trigger_sf       (mu_pt, dxy_mu_sig_pv_corr)        ') \\"
-  forLoop += f"\n.Define  ('trigger_sf_err_hi' ,'get_trigger_sf_err_hi(mu_pt, dxy_mu_sig_pv_corr)        ') \\"
-  forLoop += f"\n.Define  ('trigger_sf_err_lo' ,'get_trigger_sf_err_lo(mu_pt, dxy_mu_sig_pv_corr)        ') \\"
+  forLoop += f"\n.Define  ('trigger_sf'        ,'get_trigger_sf       (mu_pt_old, dxy_mu_sig_pv_corr)        ') \\"
+  forLoop += f"\n.Define  ('trigger_sf_err_hi' ,'get_trigger_sf_err_hi(mu_pt_old, dxy_mu_sig_pv_corr)        ') \\"
+  forLoop += f"\n.Define  ('trigger_sf_err_lo' ,'get_trigger_sf_err_lo(mu_pt_old, dxy_mu_sig_pv_corr)        ') \\"
 
-  forLoop += f"\n.Define  ('trigger_sf_old'        ,'get_trigger_sf_old       (mu_pt, dxy_mu_sig_pv_corr)') \\"
-  forLoop += f"\n.Define  ('trigger_sf_err_hi_old' ,'get_trigger_sf_err_hi_old(mu_pt, dxy_mu_sig_pv_corr)') \\"
-  forLoop += f"\n.Define  ('trigger_sf_err_lo_old' ,'get_trigger_sf_err_lo_old(mu_pt, dxy_mu_sig_pv_corr)') \\"
+  forLoop += f"\n.Define  ('trigger_sf_old'        ,'get_trigger_sf_old       (mu_pt_old, dxy_mu_sig_pv_corr)') \\"
+  forLoop += f"\n.Define  ('trigger_sf_err_hi_old' ,'get_trigger_sf_err_hi_old(mu_pt_old, dxy_mu_sig_pv_corr)') \\"
+  forLoop += f"\n.Define  ('trigger_sf_err_lo_old' ,'get_trigger_sf_err_lo_old(mu_pt_old, dxy_mu_sig_pv_corr)') \\"
 
-  forLoop += f"\n.Define  ('phiPi_m_k1_wrong'      , 'get_phiPi_m(k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, k2_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
-  forLoop += f"\n.Define  ('phiPi_m_k2_wrong'      , 'get_phiPi_m(k2_pt, k2_eta, k2_phi, k1_pt, k1_eta, k1_phi, k1_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
+  forLoop += f"\n.Define  ('kPiPi_m_k1_wrong'      , 'get_KPiPi_m(k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, k2_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
+  forLoop += f"\n.Define  ('kPiPi_m_k2_wrong'      , 'get_KPiPi_m(k2_pt, k2_eta, k2_phi, k1_pt, k1_eta, k1_phi, k1_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
 
-  forLoop += f"\n.Define  ('phi_m_k1_wrong'      , 'get_phi_m(k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, k2_m, pi_m)') \\"
-  forLoop += f"\n.Define  ('phi_m_k2_wrong'      , 'get_phi_m(k2_pt, k2_eta, k2_phi, k1_pt, k1_eta, k1_phi, k1_m, pi_m)') \\"
+  forLoop += f"\n.Define  ('pKPi_m_k1_wrong'      , 'get_pKPi_m(k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, k2_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
+  forLoop += f"\n.Define  ('pKPi_m_k2_wrong'      , 'get_pKPi_m(k2_pt, k2_eta, k2_phi, k1_pt, k1_eta, k1_phi, k1_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
+
+  forLoop += f"\n.Define  ('kPi_m_k1_wrong'      , 'get_KPi_m(k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, k2_m, pi_m)') \\"
+  forLoop += f"\n.Define  ('kPi_m_k2_wrong'      , 'get_KPi_m(k2_pt, k2_eta, k2_phi, k1_pt, k1_eta, k1_phi, k1_m, pi_m)') \\"
 
   forLoop += f"\n.Define  ('dsK_m'       , 'get_dsMu_m(k1_pt, k1_eta, k1_phi, k1_m, k2_pt, k2_eta, k2_phi, k2_m, pi_pt, pi_eta, pi_phi, pi_m, mu_pt, mu_eta, mu_phi, k1_m)') \\"
   forLoop += f"\n.Define  ('dsPi_m'      , 'get_dsMu_m(k1_pt, k1_eta, k1_phi, k1_m, k2_pt, k2_eta, k2_phi, k2_m, pi_pt, pi_eta, pi_phi, pi_m, mu_pt, mu_eta, mu_phi, pi_m)') \\"
 
+  forLoop += f"\n.Define  ('dalitz_w', 'get_dalitz_weight(gen_k1_pt, gen_k1_eta, gen_k1_phi, gen_k1_charge, gen_k2_pt, gen_k2_eta, gen_k2_phi, gen_k2_charge, gen_pi_pt, gen_pi_eta, gen_pi_phi, gen_pi_charge)') \\"
+
+  #added to improve bkg correction
+  forLoop += f"\n.Define  ('gamma_dm' , 'dsPhoton_m - phiPi_m') \\"
+  forLoop += f"\n.Define  ('ds_geo'        , 'get_ds_geometry(k1_pt, k1_eta, k1_phi, k1_charge, k2_pt, k2_eta, k2_phi, k2_charge, pi_pt, pi_eta, pi_phi, pi_charge)') \\"
+  forLoop += f"\n.Define  ('ds_rf_cos_pi'  , 'ds_geo[0]') \\"
+  forLoop += f"\n.Define  ('ds_rf_psi'     , 'ds_geo[1]') \\"
+  forLoop += f"\n.Define  ('ds_rf_cos_k'   , 'ds_geo[2]') \\"
+  forLoop += f"\n.Define  ('ptfrac_pi'     , 'ds_geo[3]') \\"
+  forLoop += f"\n.Define  ('ptfrac_kss'    , 'ds_geo[4]') \\"
+  forLoop += f"\n.Define  ('efrac_kss_kk'  , 'ds_geo[5]') \\"
+  forLoop += f"\n.Define  ('m_kos_pi'      , 'ds_geo[6]') \\"
+  forLoop += f"\n.Define  ('m_kos_kss2pi'  , 'ds_geo[7]') \\"  
+  forLoop += f"\n.Define  ('free_bs_e_hash_mu', 'get_e_hash_mu(bs_pt_lhcb_alt, bs_eta_lhcb_alt, bs_phi_lhcb_alt, k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, pi_pt, pi_eta, pi_phi, mu_pt, mu_eta, mu_phi)') \\"
+  forLoop += f"\n.Define  ('free_cos_theta_k_pi', 'ds_rf_cos_k') \\"
 
 
 
@@ -155,31 +182,49 @@ if args.channel == "hb":
 
   forLoop += f"\n.Define  ('gen_bs_y'          ,'get_rapidity(gen_bs_eta, gen_bs_phi, gen_bs_pt, gen_bs_m)') \\"
   forLoop += f"\n.Define  ('gen_abs_bs_y'      ,'abs(gen_bs_y)                                           ') \\"
-  forLoop += f"\n.Define  ('w_bs_kin'          ,'get_w_bs_kin(gen_bs_pt, gen_abs_bs_y)                   ') \\"
+  forLoop += f"\n.Define  ('w_bs_kin_old'      ,'get_w_bs_kin(gen_bs_pt, gen_abs_bs_y)                   ') \\"
+  forLoop += f"\n.Define  ('w_bs_kin'          ,'get_bs_pt_weight(gen_bs_pt)') \\"
   forLoop += f"\n.Define  ('w_bs_kin_up'       ,'get_w_bs_kin_up(gen_bs_pt, gen_abs_bs_y)                ') \\"
   forLoop += f"\n.Define  ('w_bs_kin_down'     ,'get_w_bs_kin_down(gen_bs_pt, gen_abs_bs_y)              ') \\"
 
   forLoop += f"\n.Define  ('abs_mu_eta'        ,'abs(mu_eta)                                             ') \\"
-  forLoop += f"\n.Define  ('dxy_mu_err_pv_corr','get_corr_dxy(mu_pt, abs_mu_eta, dxy_mu_err_pv)          ') \\"
+  forLoop += f"\n.Define  ('dxy_mu_err_pv_corr','get_corr_dxy(mu_pt_old, abs_mu_eta, dxy_mu_err_pv)          ') \\"
   forLoop += f"\n.Define  ('dxy_mu_sig_pv_corr','dxy_mu_pv/dxy_mu_err_pv_corr          ') \\"
 
-  forLoop += f"\n.Define  ('trigger_sf'        ,'get_trigger_sf       (mu_pt, dxy_mu_sig_pv_corr)        ') \\"
-  forLoop += f"\n.Define  ('trigger_sf_err_hi' ,'get_trigger_sf_err_hi(mu_pt, dxy_mu_sig_pv_corr)        ') \\"
-  forLoop += f"\n.Define  ('trigger_sf_err_lo' ,'get_trigger_sf_err_lo(mu_pt, dxy_mu_sig_pv_corr)        ') \\"
+  forLoop += f"\n.Define  ('trigger_sf'        ,'get_trigger_sf       (mu_pt_old, dxy_mu_sig_pv_corr)        ') \\"
+  forLoop += f"\n.Define  ('trigger_sf_err_hi' ,'get_trigger_sf_err_hi(mu_pt_old, dxy_mu_sig_pv_corr)        ') \\"
+  forLoop += f"\n.Define  ('trigger_sf_err_lo' ,'get_trigger_sf_err_lo(mu_pt_old, dxy_mu_sig_pv_corr)        ') \\"
 
-  forLoop += f"\n.Define  ('trigger_sf_old'        ,'get_trigger_sf_old       (mu_pt, dxy_mu_sig_pv_corr)') \\"
-  forLoop += f"\n.Define  ('trigger_sf_err_hi_old' ,'get_trigger_sf_err_hi_old(mu_pt, dxy_mu_sig_pv_corr)') \\"
-  forLoop += f"\n.Define  ('trigger_sf_err_lo_old' ,'get_trigger_sf_err_lo_old(mu_pt, dxy_mu_sig_pv_corr)') \\"
+  forLoop += f"\n.Define  ('trigger_sf_old'        ,'get_trigger_sf_old       (mu_pt_old, dxy_mu_sig_pv_corr)') \\"
+  forLoop += f"\n.Define  ('trigger_sf_err_hi_old' ,'get_trigger_sf_err_hi_old(mu_pt_old, dxy_mu_sig_pv_corr)') \\"
+  forLoop += f"\n.Define  ('trigger_sf_err_lo_old' ,'get_trigger_sf_err_lo_old(mu_pt_old, dxy_mu_sig_pv_corr)') \\"
 
-  forLoop += f"\n.Define  ('phiPi_m_k1_wrong'      , 'get_phiPi_m(k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, k2_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
-  forLoop += f"\n.Define  ('phiPi_m_k2_wrong'      , 'get_phiPi_m(k2_pt, k2_eta, k2_phi, k1_pt, k1_eta, k1_phi, k1_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
+  forLoop += f"\n.Define  ('kPiPi_m_k1_wrong'      , 'get_KPiPi_m(k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, k2_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
+  forLoop += f"\n.Define  ('kPiPi_m_k2_wrong'      , 'get_KPiPi_m(k2_pt, k2_eta, k2_phi, k1_pt, k1_eta, k1_phi, k1_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
 
-  forLoop += f"\n.Define  ('phi_m_k1_wrong'      , 'get_phi_m(k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, k2_m, pi_m)') \\"
-  forLoop += f"\n.Define  ('phi_m_k2_wrong'      , 'get_phi_m(k2_pt, k2_eta, k2_phi, k1_pt, k1_eta, k1_phi, k1_m, pi_m)') \\"
+  forLoop += f"\n.Define  ('pKPi_m_k1_wrong'      , 'get_pKPi_m(k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, k2_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
+  forLoop += f"\n.Define  ('pKPi_m_k2_wrong'      , 'get_pKPi_m(k2_pt, k2_eta, k2_phi, k1_pt, k1_eta, k1_phi, k1_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
+
+  forLoop += f"\n.Define  ('kPi_m_k1_wrong'      , 'get_KPi_m(k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, k2_m, pi_m)') \\"
+  forLoop += f"\n.Define  ('kPi_m_k2_wrong'      , 'get_KPi_m(k2_pt, k2_eta, k2_phi, k1_pt, k1_eta, k1_phi, k1_m, pi_m)') \\"
 
   forLoop += f"\n.Define  ('dsK_m'       , 'get_dsMu_m(k1_pt, k1_eta, k1_phi, k1_m, k2_pt, k2_eta, k2_phi, k2_m, pi_pt, pi_eta, pi_phi, pi_m, mu_pt, mu_eta, mu_phi, k1_m)') \\"
   forLoop += f"\n.Define  ('dsPi_m'      , 'get_dsMu_m(k1_pt, k1_eta, k1_phi, k1_m, k2_pt, k2_eta, k2_phi, k2_m, pi_pt, pi_eta, pi_phi, pi_m, mu_pt, mu_eta, mu_phi, pi_m)') \\"
+  forLoop += f"\n.Define  ('dalitz_w', 'get_dalitz_weight(gen_k1_pt, gen_k1_eta, gen_k1_phi, gen_k1_charge, gen_k2_pt, gen_k2_eta, gen_k2_phi, gen_k2_charge, gen_pi_pt, gen_pi_eta, gen_pi_phi, gen_pi_charge)') \\"
 
+  #added to improve bkg correction
+  forLoop += f"\n.Define  ('gamma_dm' , 'dsPhoton_m - phiPi_m') \\"
+  forLoop += f"\n.Define  ('ds_geo'        , 'get_ds_geometry(k1_pt, k1_eta, k1_phi, k1_charge, k2_pt, k2_eta, k2_phi, k2_charge, pi_pt, pi_eta, pi_phi, pi_charge)') \\"
+  forLoop += f"\n.Define  ('ds_rf_cos_pi'  , 'ds_geo[0]') \\"
+  forLoop += f"\n.Define  ('ds_rf_psi'     , 'ds_geo[1]') \\"
+  forLoop += f"\n.Define  ('ds_rf_cos_k'   , 'ds_geo[2]') \\"
+  forLoop += f"\n.Define  ('ptfrac_pi'     , 'ds_geo[3]') \\"
+  forLoop += f"\n.Define  ('ptfrac_kss'    , 'ds_geo[4]') \\"
+  forLoop += f"\n.Define  ('efrac_kss_kk'  , 'ds_geo[5]') \\"
+  forLoop += f"\n.Define  ('m_kos_pi'      , 'ds_geo[6]') \\"
+  forLoop += f"\n.Define  ('m_kos_kss2pi'  , 'ds_geo[7]') \\"  
+  forLoop += f"\n.Define  ('free_bs_e_hash_mu', 'get_e_hash_mu(bs_pt_lhcb_alt, bs_eta_lhcb_alt, bs_phi_lhcb_alt, k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, pi_pt, pi_eta, pi_phi, mu_pt, mu_eta, mu_phi)') \\"
+  forLoop += f"\n.Define  ('free_cos_theta_k_pi', 'ds_rf_cos_k') \\"
 
 
 
@@ -194,14 +239,31 @@ if args.channel == "data":
     forLoop += f"\n.Define  ('mu8p5_3p5'  , '0.0') \\"
     forLoop += f"\n.Define  ('mu10p5_3p5' , '0.0') \\"
 
-  forLoop += f"\n.Define  ('phiPi_m_k1_wrong'      , 'get_phiPi_m(k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, k2_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
-  forLoop += f"\n.Define  ('phiPi_m_k2_wrong'      , 'get_phiPi_m(k2_pt, k2_eta, k2_phi, k1_pt, k1_eta, k1_phi, k1_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
+  forLoop += f"\n.Define  ('kPiPi_m_k1_wrong'      , 'get_KPiPi_m(k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, k2_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
+  forLoop += f"\n.Define  ('kPiPi_m_k2_wrong'      , 'get_KPiPi_m(k2_pt, k2_eta, k2_phi, k1_pt, k1_eta, k1_phi, k1_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
 
-  forLoop += f"\n.Define  ('phi_m_k1_wrong'      , 'get_phi_m(k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, k2_m, pi_m)') \\"
-  forLoop += f"\n.Define  ('phi_m_k2_wrong'      , 'get_phi_m(k2_pt, k2_eta, k2_phi, k1_pt, k1_eta, k1_phi, k1_m, pi_m)') \\"
+  forLoop += f"\n.Define  ('pKPi_m_k1_wrong'      , 'get_pKPi_m(k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, k2_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
+  forLoop += f"\n.Define  ('pKPi_m_k2_wrong'      , 'get_pKPi_m(k2_pt, k2_eta, k2_phi, k1_pt, k1_eta, k1_phi, k1_m, pi_pt, pi_eta, pi_phi, pi_m)') \\"
+
+  forLoop += f"\n.Define  ('kPi_m_k1_wrong'      , 'get_KPi_m(k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, k2_m, pi_m)') \\"
+  forLoop += f"\n.Define  ('kPi_m_k2_wrong'      , 'get_KPi_m(k2_pt, k2_eta, k2_phi, k1_pt, k1_eta, k1_phi, k1_m, pi_m)') \\"
 
   forLoop += f"\n.Define  ('dsK_m'       , 'get_dsMu_m(k1_pt, k1_eta, k1_phi, k1_m, k2_pt, k2_eta, k2_phi, k2_m, pi_pt, pi_eta, pi_phi, pi_m, mu_pt, mu_eta, mu_phi, k1_m)') \\"
   forLoop += f"\n.Define  ('dsPi_m'      , 'get_dsMu_m(k1_pt, k1_eta, k1_phi, k1_m, k2_pt, k2_eta, k2_phi, k2_m, pi_pt, pi_eta, pi_phi, pi_m, mu_pt, mu_eta, mu_phi, pi_m)') \\"
+
+  #added to improve bkg correction
+  forLoop += f"\n.Define  ('gamma_dm' , 'dsPhoton_m - phiPi_m') \\"
+  forLoop += f"\n.Define  ('ds_geo'        , 'get_ds_geometry(k1_pt, k1_eta, k1_phi, k1_charge, k2_pt, k2_eta, k2_phi, k2_charge, pi_pt, pi_eta, pi_phi, pi_charge)') \\"
+  forLoop += f"\n.Define  ('ds_rf_cos_pi'  , 'ds_geo[0]') \\"
+  forLoop += f"\n.Define  ('ds_rf_psi'     , 'ds_geo[1]') \\"
+  forLoop += f"\n.Define  ('ds_rf_cos_k'   , 'ds_geo[2]') \\"
+  forLoop += f"\n.Define  ('ptfrac_pi'     , 'ds_geo[3]') \\"
+  forLoop += f"\n.Define  ('ptfrac_kss'    , 'ds_geo[4]') \\"
+  forLoop += f"\n.Define  ('efrac_kss_kk'  , 'ds_geo[5]') \\"
+  forLoop += f"\n.Define  ('m_kos_pi'      , 'ds_geo[6]') \\"
+  forLoop += f"\n.Define  ('m_kos_kss2pi'  , 'ds_geo[7]') \\"  
+  forLoop += f"\n.Define  ('free_bs_e_hash_mu', 'get_e_hash_mu(bs_pt_lhcb_alt, bs_eta_lhcb_alt, bs_phi_lhcb_alt, k1_pt, k1_eta, k1_phi, k2_pt, k2_eta, k2_phi, pi_pt, pi_eta, pi_phi, mu_pt, mu_eta, mu_phi)') \\"
+  forLoop += f"\n.Define  ('free_cos_theta_k_pi', 'ds_rf_cos_k') \\"
 
 
 
@@ -287,6 +349,8 @@ for i,j in enumerate(range(0, len(inputfiles), filesPerJob)):
         f'-o {dt_in}_{args.selection}/logs/log_{i}.txt',
         f'-e {dt_in}_{args.selection}/errs/err_{i}.txt',
         #'--mem=1500M',
+        '--mem=2000M',
+        '--cpus-per-task=4',
         f'--job-name=SKIM_{args.channel}',
         f'--time={time}',
         f'{dt_in}_{args.selection}/skimmer_{i}.sh',
