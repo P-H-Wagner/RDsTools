@@ -46,7 +46,7 @@ if args.debug: debug = args.debug
 
 scratch_dir = f"/scratch/pahwagne/{args.datetime}"
 
-with open("/work/pahwagne/RDsTools/hammercpp/development_branch/weights/average_weights.yaml","r") as f:
+with open("/work/pahwagne/RDsTools/hammercpp/development_branch/weights/02_07_2026_15_35_35/average_weights.yaml","r") as f:
   averages = yaml.safe_load(f)
 
 #date time
@@ -66,20 +66,28 @@ nfolds = 10
 features = [
 
 # helicity
-#'cosPhiDs_lhcb_alt',
-'cosPiK1',
+'cosPhiDs_lhcb_alt',
+'cosPhiDs_reco_1',
+'cosPhiDs_reco_2',
+
 'cosMuW_lhcb_alt',
 #'cosMuW_reco_1',
 #'cosMuW_reco_2',
 
+'cosPlaneDs_lhcb_alt',
+'cosPlaneDs_reco_1',
+'cosPlaneDs_reco_2',
+
+'cosPiK1',
+
 # vertex info
-'fv_chi2', # dont take prob, they can hit the prec. limit when small!
-'tv_chi2', # "
-'sv_chi2', # "
+#'fv_chi2', # dont take prob, they can hit the prec. limit when small!
+#'tv_chi2', # "
+#'sv_chi2', # "
 
 # displacement
-#'lxy_bs_sig', #contains nans
-#'lxy_ds_sig', #contains nans
+'lxyz_bs_sig', #contains nans
+'lxyz_ds_sig', #contains nans
 
 #'dxy_mu_sig_pv',
 #'dxy_mu_sig_sv',
@@ -87,15 +95,12 @@ features = [
 # kinematics
 'mu_pt',
 'mu_eta',
-
 'pi_pt',
-'pi_eta',
-
+#'pi_eta',
 'k1_pt',
-'k1_eta',
-
+#'k1_eta',
 'k2_pt',
-'k2_eta',
+#'k2_eta',
 
 # masses
 #'kk_m',
@@ -108,23 +113,19 @@ features = [
 #'dsMu_deltaR',
 
 # q2 and co
-#'q2_coll',
-#'e_star_coll',
 
-#'log(bs_boost_lhcb_alt)',
 'bs_pt_lhcb_alt',
 'e_star_lhcb_alt',
+'q2_lhcb_alt',
 'm2_miss_lhcb_alt',
 'pt_miss_lhcb_alt',
 
-#'log(bs_boost_reco_1)',
 'bs_pt_reco_1',
 'e_star_reco_1',
 'q2_reco_1',
 'pt_miss_reco_1',
 'm2_miss_reco_1',
 
-#'log(bs_boost_reco_2)',
 'bs_pt_reco_2',
 'e_star_reco_2',
 'q2_reco_2',
@@ -136,7 +137,7 @@ features = [
 #'kappa',
 
 #'signed_decay_ip3d_mu_ds_sv',
-#'signed_decay_ip3d_mu_bs_sv',
+'signed_decay_ip3d_mu_bs_sv',
 
 #'rel_iso_03',
 'rel_iso_03_pv',
@@ -146,18 +147,26 @@ features = [
 
 "e_gamma",
 
-#"photon_pt",
-#"dsPhoton_m",
+"photon_pt",
+"gamma_dm",
 #"dsPhotonMu_m",
 
 "bs_mass_corr",
 #"bs_mass_corr",
 #"bs_mass_corr_photon)",
-"ds_perp",
+#"ds_perp",
 #"ds_perp_photon",
-#"ds_mu_perp",
+"ds_mu_perp",
 #"ds_mu_perp_photon"
 
+'ds_rf_cos_pi'       , 
+'ds_rf_psi'          , 
+'ds_rf_cos_k'        , 
+'ptfrac_pi'          , 
+'ptfrac_kss'         , 
+'efrac_kss_kk'       , 
+'m_kos_pi'           , 
+'m_kos_kss2pi'       , 
 
 ]
 
@@ -312,332 +321,8 @@ def getRdf(path, debug = None):
   return rdf, chain
 
 #######################################
-# Plot ROC curve and prob. histo      #
-#######################################
-
-def plotRoc(model, X, y, roc_type = "train"):
-
-  # convert to DMatrix format
-  X = xgb.DMatrix(X)  
-
-  #convert true values to one hot format
-  label_binarizer = LabelBinarizer().fit(y)
-  y_onehot = label_binarizer.transform(y) # shape: [0,0,1, ...,0]
-
-  # Make predictions on train/test X
-  y_pred = model.predict(X) # this outputs probabilites [0.12, 0.13, 0.22, ... ]
-
-  #loop over classes and plot ROC
-  classes = 6
-
-  plt.figure()
-  fig, axes = plt.subplots(1, 2, figsize=(12, 6))
-  axes[0].set_xlabel('False Positive Rate')
-  axes[0].set_ylabel('True Positive Rate')
-  axes[0].set_title('Receiver Operating Characteristic (ROC) Curve')
-  axes[0].plot([0, 1], [0, 1], linestyle='--', color='gray')  # Diagonal line
-
-  for i in range(classes):
-
-    fpr, tpr, _ = roc_curve(y_onehot[:,i], y_pred[:,i])
-    roc_auc = auc(fpr,tpr)
-    axes[0].plot(fpr, tpr, label=f'ROC class {i} (AUC = {round(roc_auc,2)})', color='blue')
-
-  axes[0].legend()
-  axes[0].grid()
-    
-  plt.savefig(f"{path}/roc_{roc_type}.pdf")
-  plt.clf()  
-  plt.close()  
-
-
-def plotFeatureImportance(model):
-
-  for n in range(nfolds):
-    fig, ax = plt.subplots(figsize=(10, 12))  # Increase height
-    xgb.plot_importance(model[n], ax=ax)
-    plt.tight_layout()  # Adjust layout to fit labels
-    plt.savefig(f"{path}/feature_importance_fold_{n}.pdf")
-    plt.clf()  
-    plt.close()  
-
-#######################################
-# Create weight signflip weight histo #
-#######################################
-  
-def predictAndGetWeight(model, data, df, X_df, bdt_bins, binned_weights):
-
-  #first, lets predict the prob for this df
-  X_df = xgb.DMatrix(X_df)
-  df['bdt_prob'] = model.predict(X_df)
-  
-  # apply the weights to our df 
-  # bdt_bins are the edges, so we have to subtract 1
-  masks = [(df['bdt_prob'] > bdt_bins[i]) & (df['bdt_prob'] <= bdt_bins[i+1]) for i in range(len(bdt_bins)-1)]
-  
-  sf_weights = []
-  for i in range(len(masks)):
-    # now scale all masks by the weight
-    sf_weights.append(binned_weights[i] * masks[i])
-  
-  sf_weights = sum(sf_weights)
-
-  #append the column
-  df["sf_weights"] = sf_weights
-
-  return df 
-
-#######################################
 # Plot loss function                  #
 #######################################
-
-
-def plotLoss(history, flag = ""):
-  '''
-    Plot the loss for training and validation sets
-  '''
-
-  loss_train = history["train"]["mlogloss"]
-  loss_val   = history["eval" ]["mlogloss"]
-  epochs     = range(1, len(loss_train)+1)
-
-  plt.figure()
-  plt.plot(epochs, loss_train, 'g', label='Training loss')
-  plt.plot(epochs, loss_val, 'b', label='Validation loss')
-
-  plt.xlabel('Rounds')
-  plt.ylabel('Loss')
-  plt.legend()
-  plt.savefig(path + f'/loss{flag}.pdf')
-  plt.clf()
-  plt.close()
-
-def plotHist(df_wrong,df_correct, var, bins, start,stop, flag = "", region = ""):
-
-  # Define binning
-  bins = np.linspace(start, stop, bins + 1)
-  
-  # Normalize histograms
-  norm_factor_wrong    = len(df_wrong)   if len(df_wrong)   > 0 else 1
-  norm_factor_correct  = len(df_correct) if len(df_correct) > 0 else 1
-  norm_factor_weighted = sum(df_wrong['sf_weights']) if sum(df_wrong['sf_weights']) > 0 else 1
-  
-  # Create the figure and axis
-  plt.figure(figsize=(8, 6))
-  
-  # Plot the first normalized histogram (df_wrong)
-  plt.hist(df_wrong[var], bins=bins, label=f'Wrong sign', histtype='step', linewidth=2, density=True, color = "red")
-  
-  # Plot the second normalized histogram (df_correct)
-  plt.hist(df_correct[var], bins=bins, label=f'Correct sign', histtype='step', linewidth=2, density=True, color = "green")
-  
-  # Plot the third normalized histogram (df_wrong with per event weights)
-  plt.hist(df_wrong[var], bins=bins, weights=df_wrong['sf_weights']/norm_factor_weighted, label=f'Wrong sign weighted', histtype='step', linewidth=2, density=True, color = "blue")
-  
-  label = var
-  # Labels and legend
-  if "lhcb_alt" in var: label = var.replace("lhcb_alt", "xyz")
-  if "reco"     in var: label = var.replace("reco", "math")
-  plt.xlabel(label)
-  plt.ylabel('a.u.')
-  plt.title(f'{region} region', loc='left')
-  plt.legend(loc='lower right', bbox_to_anchor=(1, 1), borderaxespad=0.)
-  plt.savefig( dt + f"/plots{flag}/{var}_{region}.pdf")
-  plt.clf()  
-  plt.close()  
-
-
-def plotConf(model, X_test,y_test):
-
-  #convert into dmatrix and predict
-  y_pred = model.predict(xgb.DMatrix(X_test))
- 
-  #rather than probabilities, we want argmax (one hot predictions)
-  y_pred = np.argmax(y_pred, axis = 1)
-
-  #get confusion matrix
-  cm = confusion_matrix(y_test, y_pred)
-
-  #normalize
-  cm = cm.astype("float") / cm.sum(axis=1)[:, np.newaxis]
-
-
-  plt.figure(figsize=(8, 6))
-  seaborn.heatmap(cm, annot=True, fmt=".2f" , xticklabels=class_labels, yticklabels=class_labels, cmap="Blues")
-  plt.xlabel("Predicted Label")
-  plt.ylabel("True Label")
-  plt.title("Confusion matrix")
-  plt.tight_layout()
-  plt.savefig(f"{path}/conf.pdf")
-  plt.clf()  
-  plt.close()  
-
-
-def plotScore(model, X_test, y_test, flag = ""):
-
-  #convert into dmatrix and predict
-  y_pred = model.predict(xgb.DMatrix(X_test))
-
-  classes = 6
-  for i in range(classes):
-
-    #only select events where true label is i
-    scores = y_pred[y_test == i]
-
-
-    #for these events, plot the score of all classes
-
-    col ={0:'c',1:'g',2:'m',3:'r',4:'b',5:'k'}
-
-    plt.figure()
-    for j in range(classes):
-      plt.hist(scores[:,j], bins = 31, range = (0,1), alpha = 0.5, color = col[j], histtype='stepfilled', label = f"class {j}", density=True)
-    plt.legend()
-    plt.savefig(f"{path}/scores_for_class_{i}{flag}.pdf")
-    plt.clf()  
-    plt.close()  
-
-
-    plt.figure()
-    #also get argmax for these events
-    pred_class = np.argmax(scores, axis = 1)
-    counts     = np.bincount(pred_class)
-
-    #plot distro into histogram
-    plt.bar(range(len(counts)), counts, color = col[i], alpha = 0.5, label = f"class {i}")
-    plt.legend()
-
-    plt.savefig(f"{path}/class_pred_for_class{i}.pdf")
-    plt.clf()  
-    plt.close()  
-
-
-
-def doKsTest(model, X_train,X_test,y_train,y_test, single = None):
-
-  if single is not None:
-    #do a KS test only for fold <single> as a cross check
-    folds = [single] 
-    print(folds)
-  else:
-    folds = range(nfolds)
-    print("I enter here !")
- 
-  #these will hold the average histo for each class (average over folds)
-  h1_av = {}
-  h2_av = {}
-
-
-  classes = 6
-  for i in range(classes):
-    h1_av[i] = ROOT.TH1F(f'train_{i}_av', f'train_{i}_av', 30, 0, 1)
-    h2_av[i] = ROOT.TH1F(f'test_{i}_av' , f'test_{i}_av' , 30, 0, 1)
-
-
-  for n in folds:
-  
-    #convert into dmatrix and predict
-    y_pred_train = model[n].predict(xgb.DMatrix(X_train[n]))#.head(50000)))
-    y_pred_test  = model[n].predict(xgb.DMatrix(X_test [n]))#.head(50000)))
-  
-    #y_train = y_train.head(50000)
-    #y_test = y_test.head(50000)
-  
-    for i in range(classes):
-      #select only events where the true class is class {i}
-      scores_train = y_pred_train[y_train[n] == i]
-      scores_test  = y_pred_test [y_test[n]  == i]
-  
-      #only keep class i and save it
-      scores_train = scores_train[:,i]
-      scores_test  = scores_test [:,i]
-  
-      #np.savetxt(f"{path}/scoretrain_{i}.csv", scores_train, delimiter = ",")
-      #np.savetxt(f"{path}/scoretest_{i}.csv" , scores_test , delimiter = ",")
-  
-      #fill root histos and do KS test
-      h1 = ROOT.TH1F(f'train_{i}', f'train_{i}', 30, 0, 1)
-      h2 = ROOT.TH1F(f'test_{i}' , f'test_{i}' , 30, 0, 1)
-  
-      for s_train, s_test in zip(scores_train, scores_test):
-        h1.Fill(s_train)
-        h2.Fill(s_test )
-  
-      c1=ROOT.TCanvas()
-      if h1.Integral()!=0: h1.Scale(1./h1.Integral())
-      if h2.Integral()!=0: h2.Scale(1./h2.Integral())
- 
-      # add to average
-      h1_av[i].Add(h1)
-      h2_av[i].Add(h2)
- 
-      c1.Draw()
-  
-      h1.GetXaxis().SetTitle("score")
-      h1.GetYaxis().SetRangeUser(0, max([h2.GetMaximum(),h1.GetMaximum()])*1.6)
-      h1.SetFillColor(ROOT.kGreen+2)
-      h1.SetLineColor(ROOT.kGreen+2)
-      h1.SetFillStyle(3345)
-      h1.Draw('HIST')
-      h1.Draw('E SAME')
-  
-      h2.SetLineColor(ROOT.kBlack)
-      h2.SetMarkerStyle(8)
-      h2.SetMarkerSize(0.5)
-      h2.SetMarkerColor(ROOT.kBlack)
-      h2.Draw('EP SAME')
-  
-      ks_score = h1.KolmogorovTest(h2)
-      ks_value = ROOT.TPaveText(0.5, 0.76, 0.88, 0.80, 'nbNDC')
-      ks_value.AddText(f'KS score of class {i} = {round(ks_score,3)}')
-      ks_value.SetFillColor(0)
-      ks_value.Draw('EP SAME')
-      leg = ROOT.TLegend(.55,.82,.83,.88)
-  
-      leg.AddEntry(h1 ,'Training' ,'F' )
-      leg.AddEntry(h2 ,'Validation' ,'EP' )
-      leg.Draw("SAME")
-      c1.SaveAs(f"{path}/KS_test_class_{i}_fold_{n}.pdf")
-      c1.Close()          
-      del c1  
-  
-
-  if single is None:     
-    #after the fold loop we average
-    for i in range(classes):
-      h1_av[i].Scale(1/nfolds)
-      h2_av[i].Scale(1/nfolds)
-  
-      #lets also draw the average
-      c1=ROOT.TCanvas()
-      if h1_av[i].Integral()!=0: h1_av[i].Scale(1./h1_av[i].Integral())
-      if h2_av[i].Integral()!=0: h2_av[i].Scale(1./h2_av[i].Integral())
-      c1.Draw()
-      h1_av[i].GetXaxis().SetTitle("score")
-      h1_av[i].GetYaxis().SetRangeUser(0, max([h2_av[i].GetMaximum(),h1_av[i].GetMaximum()])*1.6)
-      h1_av[i].SetFillColor(ROOT.kGreen+2)
-      h1_av[i].SetLineColor(ROOT.kGreen+2)
-      h1_av[i].SetFillStyle(3345)
-      h1_av[i].Draw('HIST')
-      h2_av[i].SetLineColor(ROOT.kBlack)
-      h2_av[i].SetMarkerStyle(8)
-      h2_av[i].SetMarkerSize(0.5)
-      h2_av[i].SetMarkerColor(ROOT.kBlack)
-      h2_av[i].Draw('EP SAME')
-      ks_score = h1_av[i].KolmogorovTest(h2_av[i])
-      ks_value = ROOT.TPaveText(0.5, 0.76, 0.88, 0.80, 'nbNDC')
-      ks_value.AddText(f'Average KS score of class {i} = {round(ks_score,3)}')
-      ks_value.SetFillColor(0)
-      ks_value.Draw('EP SAME')
-      leg = ROOT.TLegend(.55,.82,.83,.88)
-      leg.AddEntry(h1_av[i] ,'Training' ,'F' )
-      leg.AddEntry(h2_av[i] ,'Validation' ,'EP' )
-      leg.Draw("SAME")
-      c1.SaveAs(f"{path}/KS_test_class_{i}_average.pdf")
-      #print('KS score: ',ks_score, len(train_pred),len(test_pred))
-      c1.Close()          
-      del c1  
-   
 
 def getRegions(sigma):
 
@@ -679,20 +364,19 @@ correct_sign = "&& ((k1_charge*k2_charge < 0) && (mu_charge*pi_charge < 0))"
 d_plus_window = 0.06
 lambda_window = 0.06
  
-k1_mu_charge = f"(k1_charge * mu_charge)"
-k2_mu_charge = f"(k2_charge * mu_charge)"
+k1_pi_charge = f"(k1_charge * pi_charge)"
+k2_pi_charge = f"(k2_charge * pi_charge)"
 
 d_plus_k1_wrong     = f"fabs(kPiPi_m_k1_wrong - 1.869)"
 d_plus_k2_wrong     = f"fabs(kPiPi_m_k2_wrong - 1.869)"
 lambda_k1_wrong     = f"fabs(pKPi_m_k1_wrong - 2.28646)"
 lambda_k2_wrong     = f"fabs(pKPi_m_k2_wrong - 2.28646)"
 
-correct_sign += f"&& (({k2_mu_charge} < 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_mu_charge} < 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
-wrong_sign   += f"&& (({k2_mu_charge} > 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_mu_charge} > 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
+correct_sign += f"&& (({k2_pi_charge} > 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_pi_charge} > 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
+wrong_sign   += f"&& (({k2_pi_charge} > 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_pi_charge} > 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
 
-correct_sign += f"&& (({k2_mu_charge} < 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_mu_charge} < 0) * ({lambda_k1_wrong} > {lambda_window})) "
-wrong_sign   += f"&& (({k2_mu_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_mu_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) "
-
+correct_sign += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) "
+wrong_sign   += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) "
 
 
 #high mass
@@ -720,7 +404,11 @@ classes = 6
 sel = {}
 
 base = baselines[args.sel]
-base += f"&& (phiPi_m > 1.9)" #exclude D+ region
+dsMass_ = 1.968
+
+#left sb
+base += f"&&((phiPi_m < {dsMass_ - 0.138}) || (phiPi_m > {dsMass_ - 0.060})) " #exclude D+ region
+
 
 sel[0] = base + trigger_mc   + "&& (gen_sig == 1)"  + lowMass + correct_sign 
 sel[1] = base + trigger_mc   + "&& (gen_sig == 11)" + lowMass + correct_sign 
@@ -747,13 +435,13 @@ f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/{hb_f
 
 data_path  = [ 
  #f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/20260227_105644_D_only/*"    ,
- f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/bdt_weighted_data/{bdt_model}/data_bph1_{bdt_model}/*"
+ #f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/bdt_weighted_data/{bdt_model}/data_bph1_{bdt_model}/*"
 
  # PART 1
- #f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/20260227_105644_WS_only_fullBPark/*"    ,
- #f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/25_05_2026_11_46_22_WS_only_fullBPark/*",
- #f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/24_05_2026_17_46_53_WS_only_fullBPark/*",
- #f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/22_05_2026_11_24_52_WS_only_fullBPark/*",
+ f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/20261112_220444WS_fullBPark/*"    ,
+ f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/20261112_100105WS_fullBPark/*",
+ f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/20261112_094331WS_fullBPark/*",
+ f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/20261112_083142WS_fullBPark/*",
 
  # PART 2
  #f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/20260227_104615_fullBPark/*"    ,
@@ -770,15 +458,15 @@ print("bonjour")
 #filter df and define the seperate classes
 dfs = {}
 for i in range(4):
-  dfs[i]  = getDf(sig_path , branches = features + ["event", "central_w", "trigger_sf"] + more_vars + ["gen_sig", "gen_match_success"], selection = sel[i], debug = debug)
+  dfs[i]  = getDf(sig_path , branches = features + ["event", "central_w", "trigger_sf", "w_pu"] + more_vars + ["gen_sig", "gen_match_success"], selection = sel[i], debug = debug)
   #dfs[i]  = getDf(sig_path , branches = features + ["event", "central_w"]  , selection = sel[i], debug = debug)
   dfs[i]["is_signal"] = i
 
-dfs[4]    = getDf(hb_path  , branches = features + ["event", "trigger_sf"] + more_vars + ["gen_sig", "gen_match_success", "gen_same_mother"]             , selection = sel[4], debug = debug)
+dfs[4]    = getDf(hb_path  , branches = features + ["event", "trigger_sf", "w_pu"] + more_vars + ["gen_sig", "gen_match_success", "gen_same_mother"]             , selection = sel[4], debug = debug)
 #dfs[4]    = getDf(hb_path  , branches = features + ["event"]               , selection = sel[4], debug = debug)
 dfs[4]["is_signal"] = 4
 
-dfs[5]    = getDf(data_path, branches = features + ["event", "sf_weights"] + more_vars, selection = sel[5], debug = debug)
+dfs[5]    = getDf(data_path, branches = features + ["event"] + more_vars, selection = sel[5], debug = debug)
 dfs[5]["is_signal"] = 5
 
 for i in range(6):
@@ -798,15 +486,14 @@ names = {0:"dstau", 1:"dsstartau", 2:"dsmu", 3:"dsstarmu", 4:"hb", 5:"comb"}
 for i in range(4): 
   print(f"population of class {names[i]}")
   #eff_pop[i] = (dfs[i]["central_w"] / averages[f"central_w_{names[i]}"]).sum()
-  eff_pop[i] = (dfs[i]["central_w"] / averages[f"central_w_{names[i]}"] * dfs[i]["trigger_sf"]).sum()
+  eff_pop[i] = (dfs[i]["central_w"] / averages[f"central_w_{names[i]}"] * dfs[i]["trigger_sf"] * dfs[i]["w_pu"]).sum()
 
 #the efffective population of hb class is just the population (no weight)
-eff_pop[4] = (dfs[4]["trigger_sf"]).sum() 
+eff_pop[4] = (dfs[4]["trigger_sf"] * dfs[4]["w_pu"]).sum() 
 #eff_pop[4] = len(dfs[4]) 
 
 #the efffective population of data class is just the bdt signflip weight
-eff_pop[5] = (dfs[5]["sf_weights"]).sum() 
-#eff_pop[5] = len(dfs[5]) 
+eff_pop[5] = len(dfs[5]) 
 
 total_pop = sum(eff_pop.values())
 
@@ -818,12 +505,12 @@ total_pop = sum(eff_pop.values())
 # resp. sf weight * class weight (data)
 
 for i in range(4): 
-  dfs[i]["total_w"] = (total_pop / eff_pop[i]) * dfs[i]["central_w"] / averages[f"central_w_{names[i]}"] * dfs[i]["trigger_sf"] 
+  dfs[i]["total_w"] = (total_pop / eff_pop[i]) * dfs[i]["central_w"] / averages[f"central_w_{names[i]}"] * dfs[i]["trigger_sf"] * dfs[i]["w_pu"] 
   #dfs[i]["total_w"] = (total_pop / eff_pop[i]) * dfs[i]["central_w"] / averages[f"central_w_{names[i]}"] 
 
-dfs[4]["total_w"]   = (total_pop / eff_pop[4]) * dfs[4]["trigger_sf"]  
+dfs[4]["total_w"]   = (total_pop / eff_pop[4]) * dfs[4]["trigger_sf"]  * dfs[4]["w_pu"] 
 #dfs[4]["total_w"]   = (total_pop / eff_pop[4]) 
-dfs[5]["total_w"]   = (total_pop / eff_pop[5]) * dfs[5]["sf_weights"]
+dfs[5]["total_w"]   = (total_pop / eff_pop[5])
  
 
 end_time = time.time()
