@@ -10,6 +10,7 @@ import glob
 import time
 import ROOT
 import json 
+import yaml
 import tensorflow as tf
 from tensorflow import keras
 from sklearn.metrics import roc_auc_score, roc_curve
@@ -50,16 +51,13 @@ parser = argparse.ArgumentParser()
 parser.add_argument('-d', '--debug'  , action='store_true' )
 parser.add_argument('-m', '--model'  )
 parser.add_argument('-p', '--pnn'    ) # folder of an earlier pNN training: no training, only weights and plots
-parser.add_argument('--norm'         , action='store_true' ) # fit phiPi_m to get s_mc and lambda_hb (use with -p)
-parser.add_argument('--fixshape'     , action='store_true' ) # norm fit: no mass shift / resolution scaling of the MC peak
 args = parser.parse_args()
 
 #ipython -i bdt_trainer_pnn.py -- --debug
 #
 # Workflow for the MC normalisation:
-#   1) python3 bdt_trainer_pnn.py                 with subtract_mc = False    -> first pNN in folder <dt>
-#   2) python3 bdt_trainer_pnn.py -p <dt> --norm                               -> prints s_mc and lambda_hb
-#   3) paste s_mc and lambda_hb below, subtract_mc = True, train again        -> final pNN
+#   the script always starts with the normalisation fit (wrong sign as combinatorial),
+#   s_mc and lambda_hb from the fit are used for the MC subtraction in the training
 
 debug = False
 if args.debug: debug = args.debug
@@ -76,19 +74,26 @@ data_path_rs = []
 # Load RS and WS data            #
 ##################################
 
+#for f in split_by_parts["data_bph1"]:
+#
+#  #f_wrong = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/with_iso/{f}WS_fullBPark/*"
+#  #f_right = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/with_iso/{f}_fullBPark/*"
+#
+#  #we train on pre-trained data
+#  data_path_ws.append(f_wrong) 
+#  print(f"appending: {f_wrong}")
+#  data_path_rs.append(f_right) 
+#  print(f"appending: {f_right}")
 
-for f in split_by_parts["data_bph1"]:
 
-  f_wrong = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/with_iso/{f}WS_fullBPark/*"
-  f_right = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/with_iso/{f}_fullBPark/*"
+f_wrong = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/data_bph1WS_2026_12_01_01_03_04/*"
+f_right = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/data_bph1_2026_12_01_01_03_04/*"
 
-  data_path_ws.append(f_wrong) 
-  print(f"appending: {f_wrong}")
-  data_path_rs.append(f_right) 
-  print(f"appending: {f_right}")
+print(f"appending: {f_wrong}")
+print(f"appending: {f_right}")
 
-#for f in split_by_parts["data_bph2"]:
-#  data_path.append(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/with_iso/{f}_fullBPark/*") 
+data_path_ws.append(f_wrong)
+data_path_rs.append(f_right) 
 
 
 ##################################
@@ -98,13 +103,25 @@ for f in split_by_parts["data_bph1"]:
 mc_path_sig = []
 mc_path_hb  = []
 
-for f in sig_flatNanos:
-  mc_path_sig.append(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/with_iso/{f}_fullBPark/*")
-  print(f"appending MC: {mc_path_sig[-1]}")
+#for f in sig_flatNanos:
+#  mc_path_sig.append(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/with_iso/{f}_fullBPark/*")
+#  print(f"appending MC: {mc_path_sig[-1]}")
+#
+#for f in hb_flatNanos:
+#  mc_path_hb.append(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/with_iso/{f}_fullBPark/*")
+#  print(f"appending MC: {mc_path_hb[-1]}")
 
-for f in hb_flatNanos:
-  mc_path_hb.append(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/with_iso/{f}_fullBPark/*")
-  print(f"appending MC: {mc_path_hb[-1]}")
+
+f_sig = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/sig_2026_12_01_01_03_04/*"
+f_hb  = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/hb_2026_12_01_01_03_04/*"
+
+mc_path_sig.append(f_sig)
+mc_path_hb.append(f_hb)
+
+
+print(f"appending MC: {f_sig}")
+print(f"appending MC: {f_hb}")
+
 
 
 #date time
@@ -117,8 +134,8 @@ dt  = now.strftime("%d_%m_%Y_%H_%M_%S")
 #######################################
 
 # MC subtraction: normalisation of the MC to the data (from the template fit)
-s_mc          = None     # TODO: scale of the signal MC
-lambda_hb     = None     # TODO: scale of the Hb MC, relative to the signal MC
+s_mc          = None     # scale of the signal MC, set by the normalisation fit
+lambda_hb     = None     # scale of the Hb MC, relative to the signal MC, set by the normalisation fit
 subtract_mc   = True     # set to False for a first test without MC subtraction
 
 with open(f"/work/pahwagne/RDsTools/hammercpp/development_branch/weights/{averageWeightsYaml}/average_weights.yaml","r") as f:
@@ -130,14 +147,11 @@ av_dsstarmu  = averages["central_w_dsstarmu"]
 av_dsstartau = averages["central_w_dsstartau"]
 
 #create a string to get the average weight
-central_av = f"(gen_sig==0) * {av_dsmu} + (gen_sig==1) * {av_dstau} + (gen_sig==10) * {av_dsstarmu} + (gen_sig==11) * {av_dssstartau}"
+central_av = f"(gen_sig==0) * {av_dsmu} + (gen_sig==1) * {av_dstau} + (gen_sig==10) * {av_dsstarmu} + (gen_sig==11) * {av_dsstartau}"
 
-sig_weight    = f"central_w * trigger_sf * w_pu / {central_av}"      
+sig_weight    = f"central_w * trigger_sf * w_pu / ({central_av})"      
 hb_weight     = "trigger_sf * w_pu "      
 
-if subtract_mc and not args.pnn:
-  if s_mc is None or lambda_hb is None:
-    sys.exit("Set s_mc and lambda_hb, or set subtract_mc = False")
 
 #######################################
 # pNN settings                        #
@@ -157,7 +171,7 @@ lr            = 1e-3     # learning rate
 wd            = 1e-4     # weight decay
 batch_size    = 4096
 
-norm_bin      = 2.5      # MeV, bin width of the normalisation fit
+norm_bin      = 0.0025   # GeV, bin width of the normalisation fit
 
 #######################################
 # Load the dataframe                  #
@@ -311,8 +325,8 @@ mc_region += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) 
 
 #MC for the normalisation fit: same selection, full mass range
 mc_region_all  = with_iso + score_cut
-mc_region_all += f"&& (({k2_mu_charge} > 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_mu_charge} > 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
-mc_region_all += f"&& (({k2_mu_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_mu_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) " 
+mc_region_all += f"&& (({k2_pi_charge} > 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_pi_charge} > 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
+mc_region_all += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) " 
 
 #MC truth: signal = Ds mu, Ds tau, Ds* mu, Ds* tau.  Hb = everything else with a true Ds mu from the same mother
 sig_truth = " && ((gen_sig == 0) || (gen_sig == 1) || (gen_sig == 10) || (gen_sig == 11))"
@@ -558,7 +572,7 @@ branches = [
 #]
 
 #MC: needed for the truth selection
-mc_branches = ["gen_sig", "gen_match_success", "gen_same_mother"]
+mc_branches = ["gen_sig", "gen_match_success", "gen_same_mother", "trigger_sf", "w_pu"]
 
 
 #######################################
@@ -815,6 +829,128 @@ def getWeights(df):
 
   return prob, weight
 
+#######################################
+# Normalisation fit in phiPi_m        #
+#######################################
+
+# Model for the correct sign data in dm = phiPi_m - m(Ds):
+#
+#   correct(dm) = s_mc * [ signal MC(dm) + lambda_hb * Hb MC(dm) ]  +  k * [ wrong sign ](dm)
+#
+#   s_mc      : scale of the signal MC to the data                          (free)
+#   lambda_hb : scale of the Hb MC relative to the signal MC                (counted, fixed in the fit)
+#   k         : normalisation of the combinatorial                          (free)
+#
+# lambda_hb: the Hb sample also contains the signal decay Ds mu nu (gen_sig 0).
+# Counting them in both samples gives the luminosity ratio of the two samples.
+#
+# Fit range: training sidebands + |dm| < 60 MeV. The D+ -> phi pi peak (-138 to -60 MeV) is excluded.
+# Least squares fit, errors from the covariance (data statistics only).
+
+
+def fitNorm():
+ 
+  print("=====> Normalisation fit in phiPi_m")
+
+  dsmu_truth = "&&(gen_sig==0)"
+ 
+  # MC, full mass range
+  df_sig    = getDf(mc_path_sig, branches = branches + mc_branches + ["central_w"], selection = mc_region_all + correct_sign + trigger + sig_truth , debug = debug)
+
+  # some hammer weeights are nan
+  n_before = len(df_sig)
+  df_sig   = df_sig[np.isfinite(df_sig["central_w"])]
+  print(f"=====> removed {n_before - len(df_sig)} of {n_before} signal MC events with nan central_w")
+
+  df_hb     = getDf(mc_path_hb , branches = branches + mc_branches                , selection = mc_region_all + correct_sign + trigger + hb_truth  , debug = debug)
+  df_hb_sig = getDf(mc_path_hb , branches = branches + mc_branches                , selection = mc_region_all + correct_sign + trigger + dsmu_truth, debug = debug)
+ 
+  w_sig    = np.asarray(np.ones(len(df_sig   )) * df_sig   .eval(sig_weight), dtype=np.float64)
+  w_hb     = np.asarray(np.ones(len(df_hb    )) * df_hb    .eval(hb_weight) , dtype=np.float64)
+  w_hb_sig = np.asarray(np.ones(len(df_hb_sig)) * df_hb_sig.eval(hb_weight) , dtype=np.float64)
+ 
+  # lambda_hb: Ds mu nu in the signal sample / Ds mu nu in the Hb sample
+  n_dsmu_sig = w_sig[df_sig["gen_sig"].values == 0].sum()
+  n_dsmu_hb  = w_hb_sig.sum()
+  lambda_fit = n_dsmu_sig / n_dsmu_hb
+  print(f"=====> lambda_hb = {n_dsmu_sig:.1f} / {n_dsmu_hb:.1f} = {lambda_fit:.4f}")
+ 
+  # combinatorial
+  comb_weights = np.ones(len(df_wrong))
+  comb_label   = "wrong sign"
+ 
+  # histograms in phiPi_m, from m(Ds) - 220 MeV to m(Ds) + 185 MeV
+  bins    = np.arange(dsMass_ - 0.220, dsMass_ + 0.185 + 0.0001, norm_bin)
+  centers = 0.5 * (bins[1:] + bins[:-1])
+ 
+  h_data, _ = np.histogram(df_correct["phiPi_m"], bins=bins)
+  h_comb, _ = np.histogram(df_wrong  ["phiPi_m"], bins=bins, weights=comb_weights)
+  h_sig , _ = np.histogram(df_sig    ["phiPi_m"], bins=bins, weights=w_sig)
+  h_hb  , _ = np.histogram(df_hb     ["phiPi_m"], bins=bins, weights=w_hb)
+  h_mc      = h_sig + lambda_fit * h_hb
+ 
+  # fit range: training sidebands + m(Ds) +- 60 MeV, i.e. without the D+ region (m(Ds) - 138 to m(Ds) - 60 MeV)
+  # (0.0001 GeV margin: bin edges are floating point numbers)
+  in_sb1    = (bins[:-1] > dsMass_ - 0.220 - 0.0001) & (bins[1:] < dsMass_ - 0.138 + 0.0001)
+  in_window = (bins[:-1] > dsMass_ - 0.060 - 0.0001) & (bins[1:] < dsMass_ + 0.060 + 0.0001)
+  in_sb4    = (bins[:-1] > dsMass_ + 0.062 - 0.0001) & (bins[1:] < dsMass_ + 0.185 + 0.0001)
+  fit_bin   = in_sb1 | in_window | in_sb4
+ 
+  # least squares: h_data = s_mc * h_mc + k * h_comb, error of a bin = sqrt(h_data)
+  error  = np.sqrt(np.maximum(h_data[fit_bin], 1))
+  A      = np.stack([h_mc[fit_bin] / error, h_comb[fit_bin] / error], axis=1)
+  b      = h_data[fit_bin] / error
+  result = np.linalg.lstsq(A, b, rcond=None)
+ 
+  s_mc_fit = result[0][0]
+  k_fit    = result[0][1]
+ 
+  covariance = np.linalg.inv(A.T @ A)
+  s_mc_err   = np.sqrt(covariance[0, 0])
+  k_err      = np.sqrt(covariance[1, 1])
+ 
+  h_total = s_mc_fit * h_mc + k_fit * h_comb
+  chi2    = np.sum((h_data[fit_bin] - h_total[fit_bin])**2 / error**2)
+  ndf     = fit_bin.sum() - 2
+ 
+  print(f"=====> combinatorial: {comb_label}")
+  print(f"       s_mc      = {s_mc_fit:.5f} +- {s_mc_err:.5f}")
+  print(f"       k (comb.) = {k_fit:.4f} +- {k_err:.4f}")
+  print(f"       chi2/ndf  = {chi2:.0f}/{ndf}")
+ 
+  with open(dt + "/norm.json", "w") as f:
+    json.dump({"s_mc": float(s_mc_fit), "s_mc_err": float(s_mc_err), "lambda_hb": float(lambda_fit),
+               "k_comb": float(k_fit), "k_comb_err": float(k_err), "chi2": float(chi2), "ndf": int(ndf), "combinatorial": comb_label}, f, indent=1)
+ 
+  # stacked plot: comb + Hb + signal vs data, ratio pad
+  fig, (ax_top, ax_ratio) = plt.subplots(2, 1, figsize=(8, 8), sharex=True, gridspec_kw={"height_ratios": [2.4, 1.1], "hspace": 0.05})
+ 
+  ax_top.hist([centers, centers, centers], bins=bins, weights=[k_fit * h_comb, s_mc_fit * lambda_fit * h_hb, s_mc_fit * h_sig],
+              stacked=True, histtype='stepfilled', color=["gray", "cornflowerblue", "orange"],
+              #label=[f"Wrong sign ({comb_label}), k = {k_fit:.3f}", r"$H_b$, $\lambda_{hb}$" + f" = {lambda_fit:.3f}", r"Signal, $\lambda_{sig}$" + f" = {s_mc_fit:.4g}"])
+              label=[f"Wrong sign", r"$H_b$", r"Signal" ])
+  ax_top.errorbar(centers, h_data, yerr=np.sqrt(h_data), fmt='o', markersize=3, color='black', label='Data')
+  ax_top.set_ylabel(f'Events / {norm_bin * 1000:.1f} MeV')
+  #ax_top.set_title(f'chi2/ndf = {chi2:.0f}/{ndf}, grey: not fitted', loc='left')
+  ax_top.legend(loc='upper right', fontsize=9)
+ 
+  ratio = h_data / np.where(h_total > 0, h_total, np.nan)
+  ax_ratio.errorbar(centers, ratio, yerr=np.sqrt(h_data) / np.where(h_total > 0, h_total, np.nan), fmt='o', markersize=3, color='black')
+  ax_ratio.axhline(1, color='black', linestyle='--')
+  ax_ratio.set_ylim(0.8, 1.2)
+  ax_ratio.set_ylabel('Data / Exp.')
+  ax_ratio.set_xlabel(rf'm$(KK\pi)$ [GeV]')
+ 
+  # grey: not fitted (D+ region)
+  ax_top  .axvspan(dsMass_ - 0.138, dsMass_ - 0.060, color='gray', alpha=0.2)
+  ax_ratio.axvspan(dsMass_ - 0.138, dsMass_ - 0.060, color='gray', alpha=0.2)
+ 
+  plt.savefig( dt + "/plots_pimu/norm_fit.pdf", bbox_inches="tight")
+  plt.close()
+
+  return s_mc_fit, lambda_fit
+ 
+
 #############
 # Load data #
 #############
@@ -834,28 +970,22 @@ if not os.path.exists(dt):
   os.makedirs(dt)
   os.makedirs(dt + "/plots_pimu")
 
+#######################################
+# Do normalisation fit of MC to data  #
+#######################################
+
+s_mc, lambda_hb = fitNorm()
+
+# a negative scale would ADD the MC instead of subtracting it
+if subtract_mc and s_mc <= 0:
+  sys.exit(f"Normalisation fit gave s_mc = {s_mc}: check plots_pimu/norm_fit.pdf before training")
+
 with open( dt + f"/info_pimu.txt", "w") as f:
   f.write( f" pNN: width {width} x 6 layers, epochs {epochs}, patience {patience}, lr {lr}, wd {wd}, batch {batch_size}\n")
   f.write( f" folds {n_folds}, weight cap {w_max}, features {features}\n")
   f.write( f" trigger: {trigger}, score cut: {score_cut}\n")
-  f.write( f" MC subtraction: {subtract_mc}, s_mc {s_mc}, lambda_hb {lambda_hb}, MC weight {mc_weight}\n")
-  f.write( f" pNN taken from: {args.pnn}, norm fit: {args.norm}, fixshape: {args.fixshape}\n")
-
-#######################################
-# Do normalisation fit only, no pNN   #
-#######################################
- 
-# --norm without -p: "easy combinatorial" = wrong sign events with weight 1.
-# k (free in the fit) scales them to the correct sign. No training, no validation plots.
- 
- 
-if args.norm and not args.pnn:
- 
-  fitNorm()
- 
-  print(f"Done: {dt}")
-  sys.exit(0)
-
+  f.write( f" MC subtraction: {subtract_mc}, s_mc {s_mc}, lambda_hb {lambda_hb}, MC weights {sig_weight} / {hb_weight}\n")
+  f.write( f" pNN taken from: {args.pnn}\n")
 
 if not args.pnn:
 
@@ -898,11 +1028,15 @@ if not args.pnn:
   # MC: gets also target 1, NEGATIVE weight -> correct sign target = correct sign data - MC
   if subtract_mc:
 
-    df_sig = getDf(mc_path_sig, branches = branches + mc_branches, selection = mc_region + correct_sign + trigger + sig_truth, debug = debug)
+    df_sig = getDf(mc_path_sig, branches = branches + mc_branches + ["central_w"], selection = mc_region + correct_sign + trigger + sig_truth, debug = debug)
+
+    # remove events with nan central_w
+    df_sig = df_sig[np.isfinite(df_sig["central_w"])]
+
     df_hb  = getDf(mc_path_hb , branches = branches + mc_branches, selection = mc_region + correct_sign + trigger + hb_truth , debug = debug)
 
-    df_sig["mc_weight"] = s_mc             * df_sig.eval(mc_weight)
-    df_hb ["mc_weight"] = s_mc * lambda_hb * df_hb .eval(mc_weight)
+    df_sig["mc_weight"] = s_mc             * df_sig.eval(sig_weight)
+    df_hb ["mc_weight"] = s_mc * lambda_hb * df_hb .eval(hb_weight)
 
     # expected number of signal-like events in the correct sign sidebands
     sum_mc = df_sig["mc_weight"].sum() + df_hb["mc_weight"].sum()
@@ -928,6 +1062,8 @@ if not args.pnn:
     sum_mc = 0.0
     df_sig = pd.DataFrame(columns = features + ["event", "target", "weight"])
     df_hb  = pd.DataFrame(columns = features + ["event", "target", "weight"])
+
+  # ---> literally adding MC events to the RS sample but with a negative weight!!
 
   # concatenate wrong, correct and MC into one for the training :D
   columns  = features + ["event", "target", "weight"]
@@ -1281,186 +1417,6 @@ def plotWeights(df_wrong, flag = ""):
   with open(dt + "/weights.txt", "w") as f:
     f.write("\n".join(lines) + "\n")
 
-#######################################
-# Normalisation fit in phiPi_m        #
-#######################################
-
-# Model for the correct sign data in dm = phiPi_m - m(Ds):
-#
-#   correct(dm) = s_mc * [ signal MC(dm) + lambda_hb * Hb MC(dm) ]  +  k * [ wrong sign x weight ](dm)
-#
-#   s_mc      : scale of the signal MC to the data                          (free)
-#   lambda_hb : scale of the Hb MC relative to the signal MC                (counted, fixed in the fit)
-#   k         : normalisation of the combinatorial, should come out ~1      (free)
-#   shift     : mass shift of the MC peak, data vs MC [MeV]                 (free, unless --fixshape)
-#   width     : resolution scale of the MC peak, data vs MC                 (free, unless --fixshape)
-#
-# lambda_hb: the Hb sample also contains the signal decays (gen_sig 0, 1, 10, 11).
-# Counting them in both samples gives the luminosity ratio of the two samples.
-#
-# Fit range: training sidebands + |dm| < 60 MeV. The D+ -> phi pi peak (-138 to -60 MeV) is excluded.
-# Binned Poisson likelihood, errors from the second derivatives (data statistics only).
-
-
-def isFitBin(low, high):
-  '''True for the bins which are fully inside the fit range (low, high = bin edges in MeV)'''
-
-  in_sb1    = (low >= -220) & (high <= -138)
-  in_window = (low >=  -60) & (high <=   60)   # contains the sidebands 2 and 3 and the peak
-  in_sb4    = (low >=   62) & (high <=  185)
-
-  return in_sb1 | in_window | in_sb4
-
-
-def getMcCdf(dm, weights):
-  '''
-    Cumulative distribution of the MC (sorted dm and the running sum of the weights).
-    With it, the MC histogram can be computed for any shift and width, smoothly.
-  '''
-
-  order     = np.argsort(dm, kind="stable")
-  dm_sorted = dm[order]
-  cum_w     = np.cumsum(weights[order])
-
-  return dm_sorted, cum_w
-
-
-def getMcHist(dm_sorted, cum_w, bins, shift, width):
-  '''
-    MC histogram after shifting and widening the peak: dm_new = dm * width + shift.
-    An event lands in [low, high] if its ORIGINAL dm is in [(low - shift) / width, (high - shift) / width].
-  '''
-
-  edges_original = (bins - shift) / width
-  cum_at_edges   = np.interp(edges_original, dm_sorted, cum_w, left=0., right=cum_w[-1])
-  hist           = np.diff(cum_at_edges)
-
-  return hist
-
-
-def getHessian(function, params, steps):
-  '''Second derivatives of the function at params (finite differences)'''
-
-  n       = len(params)
-  hessian = np.zeros((n, n))
-
-  for i in range(n):
-    for j in range(n):
-
-      p_pp = params.copy(); p_pp[i] += steps[i]; p_pp[j] += steps[j]
-      p_pm = params.copy(); p_pm[i] += steps[i]; p_pm[j] -= steps[j]
-      p_mp = params.copy(); p_mp[i] -= steps[i]; p_mp[j] += steps[j]
-      p_mm = params.copy(); p_mm[i] -= steps[i]; p_mm[j] -= steps[j]
-
-      hessian[i, j] = (function(p_pp) - function(p_pm) - function(p_mp) + function(p_mm)) / (4 * steps[i] * steps[j])
-
-  return hessian
-
-
-
-
-
-def fitNorm():
- 
-  print("=====> Normalisation fit in phiPi_m")
-
-  dsmu_truth = "&&(gen_sig==0)"
- 
-  # MC, full mass range
-  df_sig    = getDf(mc_path_sig, branches = branches + mc_branches, selection = mc_region_all + correct_sign + trigger + sig_truth , debug = debug)
-  df_hb     = getDf(mc_path_hb , branches = branches + mc_branches, selection = mc_region_all + correct_sign + trigger + hb_truth  , debug = debug)
-  df_hb_sig = getDf(mc_path_hb , branches = branches + mc_branches, selection = mc_region_all + correct_sign + trigger + dsmu_truth, debug = debug)
- 
-  w_sig    = np.asarray(np.ones(len(df_sig   )) * df_sig   .eval(mc_weight), dtype=np.float64)
-  w_hb     = np.asarray(np.ones(len(df_hb    )) * df_hb    .eval(mc_weight), dtype=np.float64)
-  w_hb_sig = np.asarray(np.ones(len(df_hb_sig)) * df_hb_sig.eval(mc_weight), dtype=np.float64)
- 
-  # lambda_hb: Ds mu nu in the signal sample / Ds mu nu in the Hb sample
-  n_dsmu_sig = w_sig[df_sig["gen_sig"].values == 0].sum()
-  n_dsmu_hb  = w_hb_sig.sum()
-  lambda_fit = n_dsmu_sig / n_dsmu_hb
-  print(f"=====> lambda_hb = {n_dsmu_sig:.1f} / {n_dsmu_hb:.1f} = {lambda_fit:.4f}")
- 
-  # combinatorial
-  if args.pnn:
-    comb_weights = df_wrong["sf_weights"].values
-    comb_label   = "wrong sign x pNN weight"
-  else:
-    comb_weights = np.ones(len(df_wrong))
-    comb_label   = "wrong sign"
- 
-  # histograms in phiPi_m, from m(Ds) - 220 MeV to m(Ds) + 185 MeV
-  bins    = np.arange(dsMass_ - 0.220, dsMass_ + 0.185 + 0.0001, norm_bin)
-  centers = 0.5 * (bins[1:] + bins[:-1])
- 
-  h_data, _ = np.histogram(df_correct["phiPi_m"], bins=bins)
-  h_comb, _ = np.histogram(df_wrong  ["phiPi_m"], bins=bins, weights=comb_weights)
-  h_sig , _ = np.histogram(df_sig    ["phiPi_m"], bins=bins, weights=w_sig)
-  h_hb  , _ = np.histogram(df_hb     ["phiPi_m"], bins=bins, weights=w_hb)
-  h_mc      = h_sig + lambda_fit * h_hb
- 
-  # fit range: training sidebands + m(Ds) +- 60 MeV, i.e. without the D+ region (m(Ds) - 138 to m(Ds) - 60 MeV)
-  # (0.0001 GeV margin: bin edges are floating point numbers)
-  in_sb1    = (bins[:-1] > dsMass_ - 0.220 - 0.0001) & (bins[1:] < dsMass_ - 0.138 + 0.0001)
-  in_window = (bins[:-1] > dsMass_ - 0.060 - 0.0001) & (bins[1:] < dsMass_ + 0.060 + 0.0001)
-  in_sb4    = (bins[:-1] > dsMass_ + 0.062 - 0.0001) & (bins[1:] < dsMass_ + 0.185 + 0.0001)
-  fit_bin   = in_sb1 | in_window | in_sb4
- 
-  # least squares: h_data = s_mc * h_mc + k * h_comb, error of a bin = sqrt(h_data)
-  error  = np.sqrt(np.maximum(h_data[fit_bin], 1))
-  A      = np.stack([h_mc[fit_bin] / error, h_comb[fit_bin] / error], axis=1)
-  b      = h_data[fit_bin] / error
-  result = np.linalg.lstsq(A, b, rcond=None)
- 
-  s_mc_fit = result[0][0]
-  k_fit    = result[0][1]
- 
-  covariance = np.linalg.inv(A.T @ A)
-  s_mc_err   = np.sqrt(covariance[0, 0])
-  k_err      = np.sqrt(covariance[1, 1])
- 
-  h_total = s_mc_fit * h_mc + k_fit * h_comb
-  chi2    = np.sum((h_data[fit_bin] - h_total[fit_bin])**2 / error**2)
-  ndf     = fit_bin.sum() - 2
- 
-  print(f"=====> combinatorial: {comb_label}")
-  print(f"       s_mc      = {s_mc_fit:.5f} +- {s_mc_err:.5f}")
-  print(f"       k (comb.) = {k_fit:.4f} +- {k_err:.4f}")
-  print(f"       chi2/ndf  = {chi2:.0f}/{ndf}")
-  print( "=====> paste into the pNN settings:")
-  print(f"s_mc          = {s_mc_fit}")
-  print(f"lambda_hb     = {lambda_fit}")
- 
-  with open(dt + "/norm.json", "w") as f:
-    json.dump({"s_mc": float(s_mc_fit), "s_mc_err": float(s_mc_err), "lambda_hb": float(lambda_fit),
-               "k_comb": float(k_fit), "k_comb_err": float(k_err), "chi2": float(chi2), "ndf": int(ndf), "combinatorial": comb_label}, f, indent=1)
- 
-  # stacked plot: comb + Hb + signal vs data, ratio pad
-  fig, (ax_top, ax_ratio) = plt.subplots(2, 1, figsize=(8, 8), sharex=True, gridspec_kw={"height_ratios": [2.4, 1.1], "hspace": 0.05})
- 
-  ax_top.hist([centers, centers, centers], bins=bins, weights=[k_fit * h_comb, s_mc_fit * lambda_fit * h_hb, s_mc_fit * h_sig],
-              stacked=True, histtype='stepfilled', color=["gray", "cornflowerblue", "orange"],
-              label=[f"comb. ({comb_label}), k = {k_fit:.3f}", f"Hb, lambda_hb = {lambda_fit:.3f}", f"signal, s_mc = {s_mc_fit:.4g}"])
-  ax_top.errorbar(centers, h_data, yerr=np.sqrt(h_data), fmt='o', markersize=3, color='black', label='Correct sign')
-  ax_top.set_ylabel(f'Events / {norm_bin * 1000:.1f} MeV')
-  ax_top.set_title(f'chi2/ndf = {chi2:.0f}/{ndf}, grey: not fitted', loc='left')
-  ax_top.legend(loc='upper left', fontsize=9)
- 
-  ratio = h_data / np.where(h_total > 0, h_total, np.nan)
-  ax_ratio.errorbar(centers, ratio, yerr=np.sqrt(h_data) / np.where(h_total > 0, h_total, np.nan), fmt='o', markersize=3, color='black')
-  ax_ratio.axhline(1, color='black', linestyle='--')
-  ax_ratio.set_ylim(0.8, 1.2)
-  ax_ratio.set_ylabel('Data / fit')
-  ax_ratio.set_xlabel('phiPi_m [GeV]')
- 
-  # grey: not fitted (D+ region)
-  ax_top  .axvspan(dsMass_ - 0.138, dsMass_ - 0.060, color='gray', alpha=0.2)
-  ax_ratio.axvspan(dsMass_ - 0.138, dsMass_ - 0.060, color='gray', alpha=0.2)
- 
-  plt.savefig( dt + "/plots_pimu/norm_fit.pdf", bbox_inches="tight")
-  plt.close()
- 
-
 #def plotKS(model, X_train, y_train, X_test, y_test, flag = ""):
 def plotKS(model, y_pred_train, y_train, y_pred_test, y_test, flag = ""):
 
@@ -1576,10 +1532,6 @@ plotCalib(df_wrong, df_correct, flag = "_pimu")
 
 # weight distribution
 plotWeights(df_wrong, flag = "_pimu")
-
-# normalisation fit: s_mc and lambda_hb (only with --norm)
-if args.norm:
-  fitNorm()
 
 # closure in the near sidebands (35 < |dm| < 60 MeV)
 #plotHist(df_wrong ,df_correct, "score0", 30,0,  1          , flag = "_pimu", region = "")
