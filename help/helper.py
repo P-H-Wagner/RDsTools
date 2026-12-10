@@ -1,50 +1,91 @@
 import json
 
-
-#data_cons_25     = ["20250915_094746", "20250915_131727", "20250915_131849", "20250915_131952", "20250915_132020"]
-
-
 #production with all triggers and pt cut 0.7
+#data_flatNanos=[
+## BPH 1 total skimmed: 22087190 (with iso)
+#"22_05_2026_11_24_52", # part A skimmed: 1174665 (with iso)
+#"24_05_2026_17_46_53", # part B skimmed: 2388069 (with iso) 
+#"25_05_2026_11_46_22", # part C skimmed: 2344270 (with iso) 
+#"20260227_105644"    , # part D skimmed: 16180186 (with iso)
+##"20261015_064559", # NO VTX CONSTR
+#
+## BPH 2 total skimmed: 22370503 (with iso)
+#"27_05_2026_17_18_28", # part A skimmed: 1875601 (with iso)
+#"27_05_2026_22_31_02", # part B skimmed: 2389219 (with iso)  
+#"29_05_2026_07_05_38", # part C skimmed: 2324820 (with iso)  
+#"20260227_104615"    , # part D skimmed: 15780863 (with iso) 
+#
+## BPH 3 total skimmed: 22946220 (with iso)
+#"30_05_2026_09_11_47", # part A skimmed: 1887908 (with iso)
+#"31_05_2026_12_52_37", # part B skimmed: 2485389 (with iso)
+#"01_06_2026_02_11_46", # part C skimmed: 2334498 (with iso)
+#"20260227_102607"    ,  # part D skimmed: 16238425 (with iso)
+#
+## BPH 4 total skimmed 22929931 (with_iso):
+#"20260618_145647", # part A skimmed: 1933081 (with iso) 
+#"20260618_145823", # part B skimmed: 2512963 (with iso) 
+#"20260618_145947", # part C skimmed: 2426333 (with iso) 
+#"20260603_144926", # part D skimmed: 16057554 (with iso) 
+#
+#
+## BPH 5 total skimmed: 21842060 (with_iso)
+#"02_06_2026_22_55_03", # part A skimmed: 1903193 (with_iso)
+#"03_06_2026_17_34_42", # part B skimmed: 2475207 (with_iso)
+#"04_06_2026_22_26_54", # part C skimmed: 1931850 (with_iso)
+#"20260409_141324"    , # part D skimmed: 15531810 (with_iso)
+#
+##BPH 6
+#"20260702_112403", # part A
+#"20260702_112800", # part B
+#
+#] 
+
 data_flatNanos=[
-# BPH 1 total skimmed: 22087190 (with iso)
-"22_05_2026_11_24_52", # part A skimmed: 1174665 (with iso)
-"24_05_2026_17_46_53", # part B skimmed: 2388069 (with iso) 
-"25_05_2026_11_46_22", # part C skimmed: 2344270 (with iso) 
-"20260227_105644"    , # part D skimmed: 16180186 (with iso)
 
-# BPH 2 total skimmed: 22370503 (with iso)
-"27_05_2026_17_18_28", # part A skimmed: 1875601 (with iso)
-"27_05_2026_22_31_02", # part B skimmed: 2389219 (with iso)  
-"29_05_2026_07_05_38", # part C skimmed: 2324820 (with iso)  
-"20260227_104615"    , # part D skimmed: 15780863 (with iso) 
+#BPH1
+"20261112_220444",
+"20261112_100105",
+"20261112_094331",
+"20261112_083142",
 
-# BPH 3 total skimmed: 22946220 (with iso)
-"30_05_2026_09_11_47", # part A skimmed: 1887908 (with iso)
-"31_05_2026_12_52_37", # part B skimmed: 2485389 (with iso)
-"01_06_2026_02_11_46", # part C skimmed: 2334498 (with iso)
-"20260227_102607"    ,  # part D skimmed: 16238425 (with iso)
-
-# BPH 4 total skimmed 22929931 (with_iso):
-"20260618_145647", # part A skimmed: 1933081 (with iso) 
-"20260618_145823", # part B skimmed: 2512963 (with iso) 
-"20260618_145947", # part C skimmed: 2426333 (with iso) 
-"20260603_144926", # part D skimmed: 16057554 (with iso) 
+#BPH2
+"20261113_132126",
+"20261113_131516",
+"20261113_131346",
+"20261113_131221",
 
 
-# BPH 5 total skimmed: 21842060 (with_iso)
-"02_06_2026_22_55_03", # part A skimmed: 1903193 (with_iso)
-"03_06_2026_17_34_42", # part B skimmed: 2475207 (with_iso)
-"04_06_2026_22_26_54", # part C skimmed: 1931850 (with_iso)
-"20260409_141324"    , # part D skimmed: 15531810 (with_iso)
+#BPH3
+"20261113_141101",
+"20261113_135044",
+"20261113_133441",
+"20261113_132354",
 
-#BPH 6
-"20260702_112403", # part A
-"20260702_112800", # part B
+#BPH4
+"20261113_150004",
+"20261113_150144",
+"20261113_150650",
+"20261113_151137",
+
+#--------file completeness (score_trees) checked until here
+
+#BPH5
+"20261113_151508",
+"20261113_151635",
+"20261113_151810",
+"20261113_152116",
+
+#--------file completeness (skimmed) checked until here
+#BPH6:
+"20261113_152429",
+"20261113_152608",
 
 ] 
 
+
+
 split_by_parts = {
-"data_bph1" : data_flatNanos[ :4  ],
+"data_bph1" : data_flatNanos[0:4  ],
 "data_bph2" : data_flatNanos[4:8  ],
 "data_bph3" : data_flatNanos[8:12 ],
 "data_bph4" : data_flatNanos[12:16],
@@ -52,33 +93,60 @@ split_by_parts = {
 "data_bph6" : data_flatNanos[20:22],
 }
 
-#split_by_parts = {
-#"data_bph1" :[ data_flatNanos[ 3  ]],
-#"data_bph2" :[ data_flatNanos[ 7  ]],
-#"data_bph3" :[ data_flatNanos[ 11 ]],
-#"data_bph4" :[ data_flatNanos[ 15 ]],
-#"data_bph5" :[ data_flatNanos[ 19 ]],
-#}
+#sig_flatNanos     = [
+#"26_05_2026_17_56_10",
+#"08_09_2026_09_50_00", #NEW!!
+#] #including 8p5 and 10p5 
+
+sig_flatNanos = [
+"12_11_2026_01_03_50",
+"12_11_2026_09_19_27"
+]
+
+# NO PHI VTX CONSTR.
+#sig_flatNanos = [
+#"15_10_2026_19_39_18",
+#]
+
+#hb_flatNanos      = [
+#"26_05_2026_17_59_33",
+#"08_09_2026_14_13_48", #NEW!!
+#] #including 8p5 and 10p5   
 
 
-#sig_flatNanos     = ["17_03_2026_11_31_56"] 
-#sig_flatNanos     = ["check_sf_full/26_05_2026_17_56_10_fullBPark"] #including 8p5 and 10p5 
-sig_flatNanos     = [
-"26_05_2026_17_56_10",
-"08_09_2026_09_50_00", #NEW!!
-] #including 8p5 and 10p5 
-
-#hb_flatNanos      = ["25_02_2026_16_36_40"]  
-#hb_flatNanos      = ["minimal/25_02_2026_16_36_40_D_only"]  
-
+#SKIMMED 177 and 251
 hb_flatNanos      = [
-"26_05_2026_17_59_33",
-"08_09_2026_14_13_48", #NEW!!
-] #including 8p5 and 10p5   
+"12_11_2026_01_04_37",
+"12_11_2026_08_12_17"
+] 
+
+# NO PHI VTX CONSTR.
+#hb_flatNanos = [
+#"15_10_2026_19_39_38",
+#]
+
+#QCD
+qcd_pt_15_to_20       = "28_10_2026_12_56_33"
+qcd_pt_20_to_30       = "28_10_2026_12_56_54"
+qcd_pt_30_to_50       = "28_10_2026_12_57_48"
+qcd_pt_50_to_80       = "27_10_2026_07_44_37"
+qcd_pt_80_to_120      = "31_10_2026_22_01_44"
+qcd_pt_80_to_120_ext  = "31_10_2026_22_01_54"
+qcd_pt_120_to_170     = "31_10_2026_22_02_06"
+qcd_pt_120_to_170_ext = "31_10_2026_22_02_13"
+qcd_pt_170_to_300     = "31_10_2026_22_02_26"
+qcd_pt_300_to_470     = "02_11_2026_14_30_58"
+qcd_pt_300_to_470_ext = ""
+qcd_pt_470_to_600     = ""
+qcd_pt_470_to_600_ext = "02_11_2026_14_31_55"
+qcd_pt_600_to_800     = "02_11_2026_16_56_41"
+qcd_pt_800_to_1000    = ""
+qcd_pt_1000_to_inf    = "02_11_2026_16_57_52"
+
 
 #### BDT 
 
-bdt_model = "27_02_2026_08_25_42" #model for 02Feb2026_13h29m45s
+#bdt_model = "27_02_2026_08_25_42" #model for 02Feb2026_13h29m45s
 #bdt_model="27_02_2026_08_43_51" #evaluated data for model 02Feb2026_13h29m45s (back then different filename)
 
 ##bdt_data_afternn = "09_03_2026_10_22_26" #for model 02Feb2026_13h29m45s
@@ -87,31 +155,35 @@ bdt_model = "27_02_2026_08_25_42" #model for 02Feb2026_13h29m45s
 #bdt_model="27_02_2026_08_43_51" #for model 02Feb2026_09h24m08s  
 
 
-#bdt_model = "04_06_2026_09_34_56" #correction for 30 epochs NNmodel (2026_06_04_08_08_42), big bdt, bkg closes!
-#bdt_model = "04_06_2026_15_02_06" #correction for 100 epochs NNmodel (2026_06_04_10_48_38)
-#bdt_model = "09_06_2026_16_34_03" #correction for 100 epochs NNmodel (2026_06_04_10_48_38), but only trained in region score5 < 0.1
-#bdt_model = "04_06_2026_16_39_36" #bdt trained with score5<0.9 for NNmodel (2026_06_04_10_48_38)
-#bdt_model = "05_06_2026_07_50_44" #for bdt classifier
-#bdt_model = "10_06_2026_13_33_07" #pre NN correction
-#bdt_model = "11_06_2026_07_13_52" #pre NN correction, trained on high mass region only!
-#bdt_model = "11_06_2026_10_58_47" #pre NN, trained in abs(cosPiK1) < 0.2, without training on mass
-#bdt_model = "11_06_2026_16_28_21" #this is for the nn wout mass training
-#bdt_model = "16_06_2026_08_43_47" # for nn 2026_06_15_10_03_36
-#bdt_model = "18_06_2026_09_59_55" # for bdt 2026_06_15_10_23_15
 #bdt_model = "23_06_2026_09_19_47" #for bdt 2026_06_19_09_32_52
 #bdt_model="01_07_2026_09_22_13" #for bdt 2026_07_01_00_48_47
 #bdt_model = "02_07_2026_07_53_24" #for bdt 2026_07_01_16_29_30
 
-#bdt_model="20_07_2026_22_07_48" ##for bdt 2026_07_01_00_48_47
-#bdt_model = "20_08_2026_13_43_09" #for bdt 2026_07_01_00_48_47 but with trigger bug fixed!!
 #bdt_model = "24_08_2026_14_40_14"#for bdt 2026_07_01_00_48_47 but with trigger bug fixed and only right SB!
 #bdt_model = "01_09_2026_11_09_59"#for bdt 2026_07_01_00_48_47 but with new SF and also high mass sideband!
-bdt_model = "03_09_2026_12_06_16"#for bdt 2026_08_31_14_54_56 but with new SF and also high mass sideband!
+#bdt_model = "03_09_2026_12_06_16"#for bdt 2026_08_31_14_54_56 but with new SF and also high mass sideband!
 #bdt_model="21_09_2026_20_24_53" #for bdt 2026_08_31_14_54_56 high mass only
 #bdt_model = "22_09_2026_12_59_43" #for bdt 2026_09_18_16_49_58 high mass only
-bdt_model = "23_09_2026_14_27_15" #for bdt 2026_09_18_16_49_58 left sideband
+#bdt_model = "23_09_2026_14_27_15" #for bdt 2026_09_18_16_49_58 left sideband
 
-bdt_model = "29_09_2026_17_42_15" # EASY BDT ON PT AND ETA ONLY; PRE CLASSIFIER
+#bdt_model = "29_09_2026_17_42_15" # EASY BDT ON PT AND ETA ONLY; PRE CLASSIFIER
+#bdt_model = "29_09_2026_17_59_54" # FULL BDT; PRE CLASSIFIER
+
+#bdt_model = "16_10_2026_12_20_51" #for NEW CAND SELECTION (dsMu_pt)
+#bdt_model = "20_10_2026_09_03_20" #for NEW CAND SELECTION (RANDOM) 
+#bdt_model = "21_10_2026_09_48_34" #for NEW CAND SELECTION (RANDOM) AND WITHOUT BUG OF MISSING PART A 
+#bdt_model = "26_10_2026_14_54_34" #for NEW CAND SELECTION (RANDOM) AND WITHOUT BUG OF MISSING PART A, and without D+ window!
+
+bdt_model = "24_11_2026_17_13_15"
+bdt_model = "25_11_2026_21_10_57"
+bdt_model = "26_11_2026_10_43_22" #without veto bug
+bdt_model = "01_12_2026_00_13_56" #without veto bug 2.0
+
+pnn_model = "10_12_2026_21_51_39"
+
+
+#NN before PNN:
+#2026_12_10_13_07_12
 
 
 ####### REDO OLD LOGIC
@@ -143,31 +215,23 @@ bdt_model = "29_09_2026_17_42_15" # EASY BDT ON PT AND ETA ONLY; PRE CLASSIFIER
 # kk constrained 
 nn_25_mu7 = "02Feb2026_13h29m45s" #"05Dec2025_11h14m48s" #with new hb: 02Feb2026_13h29m45s
 nn_25_mu9 = "02Feb2026_09h24m08s" #"05Dec2025_11h15m22s" #with new hb: 02Feb2026_09h24m08s
-nn_model = "02Feb2026_13h29m45s"
-
-#all triggers!
-#nn_model = "2026_06_04_08_08_42" #small NN, 30 epochs only, closes together with BDT above
-#nn_model = "2026_06_04_10_48_38" #big NN model
-#nn_model = "2026_05_29_16_52_19" #this is actually a bdt!
-#nn_model = "2026_06_10_14_37_21" #trained on 30 epochs with sf weights
-#nn_model = "2026_06_11_13_49_23" #trained on 30 epochs, without sf_weights, and without mass!!
-#nn_model = "2026_06_12_07_12_31" #trained on 30 epochs, without sf_weights, even less kin. information!!
-#nn_model = "2026_06_15_10_03_36" #big NN model, wout mass in training
-#nn_model="2026_06_15_10_23_15" #big BDT model wout mass in training
-#nn_model = "2026_06_19_09_32_52" #even bigger bdt :))
+#nn_model = "02Feb2026_13h29m45s"
 
 # HAMMER ISGW2  everywhere
-#nn_model = "2026_07_01_16_29_30" # bdt wout photon info
-
-#nn_model = "2026_07_14_08_42_58" #nn wirth photon info and mass
-#nn_model = "2026_07_14_13_44_52" #same as for cms week presi (same features, mu7 only, no SF, but no bdt corr)
-
-#nn_model = "2026_07_16_09_02_09"
-
 #nn_model = "2026_07_01_00_48_47" # bdt with photon info :))
-nn_model="2026_08_31_14_54_56"
-nn_model = "2026_09_18_16_49_58" # bdt with 7 classes!
-nn_model = "2026_09_30_10_43_48" #easy bdt with 7 lclasses, jsut on pt and eta
+#nn_model="2026_08_31_14_54_56"
+#nn_model = "2026_09_18_16_49_58" # bdt with 7 classes!
+#nn_model = "2026_09_30_10_43_48" #easy bdt with 7 classes, jsut on pt and eta
+#nn_model = "2026_10_01_08_54_20" #full bdt with 7 classes, jsut on pt and eta
+#nn_model = "2026_10_17_19_42_56" #for bdt correction 16_10_2026_12_20_51
+#nn_model="2026_10_19_12_27_12" #wout mu pt for max dsMu_pt
+#nn_model="2026_10_19_16_02_40" #wout mu pt and only mu7_ip4 for max dsMu_pt
+#nn_model="2026_10_20_09_40_58" #wout mu pt and only mu7_ip4 for RANDOM SORTING 
+#nn_model="2026_10_21_13_32_23" #wout mu pt and all triggers for RANDOM SORTING with NEW SF 
+#nn_model="2026_10_26_15_29_14" #wout mu pt and all triggers for RANDOM SORTING with NEW SF and without D+ window!
+#nn_model = "2026_10_27_09_09_55"
+#nn_model = "2026_11_26_11_28_42"
+nn_model = "2026_12_01_01_03_04"
 
 cons_pastNN_25_mu7    = {}
 cons_pastNN_25_mu7["sig"  ] = "sig_"    + nn_25_mu7
@@ -304,18 +368,50 @@ f'(mu_pt > 7.0)',
 #sig_hammer_flatNano= "signal_default_28_05_2026_15_04_16" # UNFILTERED AND HAMMERED WITH CLN
 #sig_hammer_flatNano= "signal_default_29_05_2026_07_47_53" # FILTERED: with_iso AND HAMMERED 
 
+
 #sig_hammer_flatNano= "signal_default_30_06_2026_12_06_43" # UNFILTERED AND HAMMERED WITH ISGW2 
+#sig_hammer_flatNano= "signal_default_14_10_2026_10_39_39"  # UNFILTERED AND HAMMERED WIRH ISGW2 AND NEW CAND SELECTION (after dsMu_pt)
+#sig_hammer_flatNano= "signal_default_19_10_2026_16_56_16"  # UNFILTERED AND HAMMERED WIRH ISGW2 AND NEW CAND SELECTION (after RANDOM)
+
 #sig_hammer_flatNano= "signal_default_01_07_2026_00_43_46" # FILTERED: with_iso AND HAMMERED 
 #sig_hammer_flatNano= "signal_default_30_07_2026_11_01_16" # FILTERED: with_iso AND HAMMERED AND PU WEIGHTS
 #sig_hammer_flatNano= "signal_default_10_08_2026_16_45_20" # FILTERED: with_iso AND HAMMERED AND PU WEIGHTS (correct) and BS KINEMATICS
 #sig_hammer_flatNano= "signal_default_11_08_2026_08_53_12" # FILTERED: minimal AND HAMMERED AND PU WEIGHTS (correct) and BS KINEMATICS
 #sig_hammer_flatNano = "signal_default_28_08_2026_09_41_14" # FILTERED: with_iso and HAMMERED and all corr + dxy_corr!!
 #sig_hammer_flatNano = "signal_default_30_08_2026_16_52_36" # FILTERED: with_iso and HAMMERED and all corr + dxy_corr AND OLD sf!!
-sig_hammer_flatNano = "signal_default_17_09_2026_20_50_17" # FILTERED: with_iso and HAMMERED and all corr + dxy_corr AND latest sf!!
+
+#sig_hammer_flatNano = "signal_default_17_09_2026_20_50_17" # FILTERED: with_iso and HAMMERED and all corr + dxy_corr AND latest sf!!
+#sig_hammer_flatNano = "signal_default_14_10_2026_16_14_00" # FILTERED: with_iso and HAMMERED and  NEW CANDIDATE SELECTION (dsMu_pt)
+#sig_hammer_flatNano = "signal_default_20_10_2026_08_04_11" # FILTERED: with_iso and HAMMERED and  NEW CANDIDATE SELECTION (RANDOM) 
+#sig_hammer_flatNano = "signal_default_20_10_2026_16_57_31" # FILTERED: with_iso and HAMMERED and  NEW CANDIDATE SELECTION (RANDOM) and NEW SF 
+#sig_hammer_flatNano = "signal_default_23_10_2026_09_04_22" # FILTERED: with_iso and HAMMERED and  NEW CANDIDATE SELECTION (RANDOM) and NEW SF with k1/l2 wrong 
+#sig_hammer_flatNano = "signal_default_23_10_2026_17_40_05" # FILTERED: with_iso and HAMMERED and  NEW CANDIDATE SELECTION (RANDOM) and NEW SF with k1/l2 wrong 
 
 #sig_hammer_flatNano2= "signal_default_15_09_2026_15_18_18" # UNFILTERED EXTENSION AND HAMMERED WITH ISGW2
+#sig_hammer_flatNano2= "signal_default_14_10_2026_15_48_52" # UNFILTERED EXTENSION AND HAMMERED WITH ISGW2 AND NEW CAND SELECTION (after dsMu_pt)
+#sig_hammer_flatNano2= "signal_default_19_10_2026_16_56_51" # UNFILTERED EXTENSION AND HAMMERED WITH ISGW2 AND NEW CAND SELECTION (after RANDOM)
 #sig_hammer_flatNano2= "signal_default_16_09_2026_08_33_31" # FILTERED EXTENSION: with_iso and HAMMERED and all corr + dxy_corr AND OLD sf!! 
-sig_hammer_flatNano2= "signal_default_17_09_2026_20_50_37" # FILTERED EXTENSION: with_iso and HAMMERED and all corr + dxy_corr AND latest sf!! 
+#sig_hammer_flatNano2= "signal_default_17_09_2026_20_50_37" # FILTERED EXTENSION: with_iso and HAMMERED and all corr + dxy_corr AND latest sf!! 
+#sig_hammer_flatNano2= "signal_default_15_10_2026_07_46_14" # FILTERED EXTENSION: with_iso and HAMMERED  and NEW CAND SELECTION (dsMu_pt) 
+#sig_hammer_flatNano2= "signal_default_20_10_2026_08_04_24" # FILTERED EXTENSION: with_iso and HAMMERED  and NEW CAND SELECTION (RANDOM)
+#sig_hammer_flatNano2= "signal_default_20_10_2026_17_01_25" # FILTERED EXTENSION: with_iso and HAMMERED  and NEW CAND SELECTION (RANDOM) AND latest sf!!
+#sig_hammer_flatNano2= "signal_default_23_10_2026_09_41_10" # FILTERED EXTENSION: with_iso and HAMMERED  and NEW CAND SELECTION (RANDOM) and NEW SF with k1/k2 wrong
+#sig_hammer_flatNano2= "signal_default_23_10_2026_17_41_37" # FILTERED EXTENSION: with_iso and HAMMERED  and NEW CAND SELECTION (RANDOM) and NEW SF with k1/k2 wrong
+
+sig_hammer_flatNano  = "signal_default_14_11_2026_08_44_44" #FLATTENED WITHOUT SEL
+sig_hammer_flatNano2 = "signal_default_14_11_2026_10_03_36" # "
+#sig_hammer_flatNano  = "signal_default_24_11_2026_07_27_55" #skimmed
+#sig_hammer_flatNano2 = "signal_default_24_11_2026_07_29_05" #skimmed
+#sig_hammer_flatNano  = "signal_default_03_12_2026_10_33_09" #skimmed with dalitz
+#sig_hammer_flatNano2 = "signal_default_03_12_2026_10_35_36" #skimmed with dalitz
+#sig_hammer_flatNano  = "signal_default_03_12_2026_15_52_40" #skimmed with dalitz and bs kin ricc
+#sig_hammer_flatNano2 = "signal_default_03_12_2026_15_51_37" #skimmed with dalitz and bs kin ricc
+
+#SKIMMED: 126 and 167
+sig_hammer_flatNano  = "signal_default_08_12_2026_16_06_14" #skimmed with dalitz and bs kin ricc and new branches
+sig_hammer_flatNano2 = "signal_default_08_12_2026_16_06_53" #skimmed with dalitz and bs kin ricc and new branches
+
+
 
 isoflip = ' && '.join([ #remove the charge and ds+mu mass cuts! 
 '(rel_iso_03_pv > 0.3)',
