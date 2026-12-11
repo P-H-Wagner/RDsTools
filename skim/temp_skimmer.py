@@ -5,7 +5,7 @@ import os
 import sys
 import numpy as np
 
-ROOT.EnableImplicitMT(int(os.environ.get("SLURM_CPUS_PER_TASK", 1)))
+#ROOT.EnableImplicitMT(int(os.environ.get("SLURM_CPUS_PER_TASK", 1)))
 selec= "HOOK_SELECTION"
 
 # skim it!
@@ -185,8 +185,8 @@ pt_edges_str_old  = ", ".join(map(str, pt_edges_old     )) # of type: '0.01, 0.3
 dxy_edges_str_old = ", ".join(map(str, dxy_edges_old    )) # of type: '0.01, 0.34, 0.89'
 
 #scale_factors is a matrix!
-lenx = scale_factors_old.shape[0]
-leny = scale_factors_old.shape[1]
+lenx_old = scale_factors_old.shape[0]
+leny_old = scale_factors_old.shape[1]
 
 scale_factors_str_old        = "{"
 scale_factors_err_hi_str_old = "{"
@@ -351,14 +351,14 @@ ROOT.gInterpreter.Declare(rf'''double get_trigger_sf_err_lo(float mu_pt, float d
 
 ROOT.gInterpreter.Declare(rf'''double get_trigger_sf_old(float mu_pt, float dxy_mu_sig_pv){{
 
-    float scale_factors_cpp_old[{lenx}][{leny}] = {scale_factors_str_old};
-    float pt_edges_cpp_old [{lenx + 1}] = {{{pt_edges_str_old}}};
-    float dxy_edges_cpp_old[{leny + 1}] = {{{dxy_edges_str_old}}};
+    float scale_factors_cpp_old[{lenx_old}][{leny_old}] = {scale_factors_str_old};
+    float pt_edges_cpp_old [{lenx_old + 1}] = {{{pt_edges_str_old}}};
+    float dxy_edges_cpp_old[{leny_old + 1}] = {{{dxy_edges_str_old}}};
 
     int index_pt  = 0;
     int index_dxy = 0;
 
-    for(int i=0; i<{lenx}; ++i){{
+    for(int i=0; i<{lenx_old}; ++i){{
 
     if ((mu_pt > pt_edges_cpp_old[i]) && (mu_pt < pt_edges_cpp_old[i+1])){{
         index_pt = i;
@@ -366,7 +366,7 @@ ROOT.gInterpreter.Declare(rf'''double get_trigger_sf_old(float mu_pt, float dxy_
       }} 
     }}
 
-    for(int i=0; i<{leny}; ++i){{
+    for(int i=0; i<{leny_old}; ++i){{
 
     float dxy_mu_sig_pv_abs = dxy_mu_sig_pv;
     if (dxy_mu_sig_pv_abs < 0){{dxy_mu_sig_pv_abs = -1 * dxy_mu_sig_pv_abs ;}}
@@ -385,14 +385,14 @@ ROOT.gInterpreter.Declare(rf'''double get_trigger_sf_old(float mu_pt, float dxy_
 
 ROOT.gInterpreter.Declare(rf'''double get_trigger_sf_err_hi_old(float mu_pt, float dxy_mu_sig_pv){{
 
-    float scale_factors_err_hi_cpp_old[{lenx}][{leny}] = {scale_factors_err_hi_str_old};
-    float pt_edges_cpp_old[{lenx + 1}] = {{{pt_edges_str_old}}};
-    float dxy_edges_cpp_old[{leny + 1}] = {{{dxy_edges_str_old}}};
+    float scale_factors_err_hi_cpp_old[{lenx_old}][{leny_old}] = {scale_factors_err_hi_str_old};
+    float pt_edges_cpp_old[{lenx_old + 1}] = {{{pt_edges_str_old}}};
+    float dxy_edges_cpp_old[{leny_old + 1}] = {{{dxy_edges_str_old}}};
 
     int index_pt  = 0;
     int index_dxy = 0;
 
-    for(int i=0; i<{lenx}; ++i){{
+    for(int i=0; i<{lenx_old}; ++i){{
 
     if ((mu_pt > pt_edges_cpp_old[i]) && (mu_pt < pt_edges_cpp_old[i+1])){{
         index_pt = i;
@@ -400,7 +400,7 @@ ROOT.gInterpreter.Declare(rf'''double get_trigger_sf_err_hi_old(float mu_pt, flo
       }} 
     }}
 
-    for(int i=0; i<{leny}; ++i){{
+    for(int i=0; i<{leny_old}; ++i){{
 
     float dxy_mu_sig_pv_abs = dxy_mu_sig_pv;
     if (dxy_mu_sig_pv_abs < 0){{dxy_mu_sig_pv_abs = -1 * dxy_mu_sig_pv_abs ;}}
@@ -419,14 +419,14 @@ ROOT.gInterpreter.Declare(rf'''double get_trigger_sf_err_hi_old(float mu_pt, flo
 
 ROOT.gInterpreter.Declare(rf'''double get_trigger_sf_err_lo_old(float mu_pt, float dxy_mu_sig_pv){{
 
-    float scale_factors_err_lo_cpp_old[{lenx}][{leny}] = {scale_factors_err_lo_str_old};
-    float pt_edges_cpp_old [{lenx + 1}] = {{{pt_edges_str_old}}};
-    float dxy_edges_cpp_old[{leny + 1}] = {{{dxy_edges_str_old}}};
+    float scale_factors_err_lo_cpp_old[{lenx_old}][{leny_old}] = {scale_factors_err_lo_str_old};
+    float pt_edges_cpp_old [{lenx_old + 1}] = {{{pt_edges_str_old}}};
+    float dxy_edges_cpp_old[{leny_old + 1}] = {{{dxy_edges_str_old}}};
 
     int index_pt  = 0;
     int index_dxy = 0;
 
-    for(int i=0; i<{lenx}; ++i){{
+    for(int i=0; i<{lenx_old}; ++i){{
 
     if ((mu_pt > pt_edges_cpp_old[i]) && (mu_pt < pt_edges_cpp_old[i+1])){{
         index_pt = i;
@@ -434,7 +434,7 @@ ROOT.gInterpreter.Declare(rf'''double get_trigger_sf_err_lo_old(float mu_pt, flo
       }} 
     }}
 
-    for(int i=0; i<{leny}; ++i){{
+    for(int i=0; i<{leny_old}; ++i){{
 
     float dxy_mu_sig_pv_abs = dxy_mu_sig_pv;
     if (dxy_mu_sig_pv_abs < 0){{dxy_mu_sig_pv_abs = -1 * dxy_mu_sig_pv_abs ;}}
@@ -568,6 +568,10 @@ with open('/work/pahwagne/RDsTools/corrections/bs_kinematics/bins_y.json') as f:
 pt_edges_str = ", ".join(map(str, pt_edges     )) # of type: '0.01, 0.34, 0.89'
 y_edges_str  = ", ".join(map(str, y_edges    )) # of type: '0.01, 0.34, 0.89'
 
+lenx_bs_kin = bs_kin.shape[0]
+leny_bs_kin = bs_kin.shape[1]
+
+
 bs_kin_str = "{"
 
 for i,row in enumerate(bs_kin):
@@ -642,14 +646,14 @@ ROOT.gInterpreter.Declare(r'''double get_rapidity(float eta, float phi, float pt
 
 ROOT.gInterpreter.Declare(rf'''double get_w_bs_kin(float b_pt, float b_abs_y){{
 
-    float scale_factors_cpp[{lenx}][{leny}] = {bs_kin_str};
-    float pt_edges_cpp [{lenx + 1}] = {{{pt_edges_str}}};
-    float y_edges_cpp[{leny + 1}] = {{{y_edges_str}}};
+    float scale_factors_cpp[{lenx_bs_kin}][{leny_bs_kin}] = {bs_kin_str};
+    float pt_edges_cpp [{lenx_bs_kin + 1}] = {{{pt_edges_str}}};
+    float y_edges_cpp[{leny_bs_kin + 1}] = {{{y_edges_str}}};
 
     int index_pt  = 0;
     int index_y = 0;
 
-    for(int i=0; i<{lenx}; ++i){{
+    for(int i=0; i<{lenx_bs_kin}; ++i){{
 
     if ((b_pt > pt_edges_cpp[i]) && (b_pt < pt_edges_cpp[i+1])){{
         index_pt = i;
@@ -657,7 +661,7 @@ ROOT.gInterpreter.Declare(rf'''double get_w_bs_kin(float b_pt, float b_abs_y){{
       }} 
     }}
 
-    for(int i=0; i<{leny}; ++i){{
+    for(int i=0; i<{leny_bs_kin}; ++i){{
 
     if ((b_abs_y > y_edges_cpp[i]) && (b_abs_y < y_edges_cpp[i+1])){{
         index_y = i;
@@ -673,14 +677,14 @@ ROOT.gInterpreter.Declare(rf'''double get_w_bs_kin(float b_pt, float b_abs_y){{
 
 ROOT.gInterpreter.Declare(rf'''double get_w_bs_kin_up(float b_pt, float b_abs_y){{
 
-    float scale_factors_cpp[{lenx}][{leny}] = {bs_kin_str_up};
-    float pt_edges_cpp [{lenx + 1}] = {{{pt_edges_str}}};
-    float y_edges_cpp[{leny + 1}] = {{{y_edges_str}}};
+    float scale_factors_cpp[{lenx_bs_kin}][{leny_bs_kin}] = {bs_kin_str_up};
+    float pt_edges_cpp [{lenx_bs_kin + 1}] = {{{pt_edges_str}}};
+    float y_edges_cpp[{leny_bs_kin + 1}] = {{{y_edges_str}}};
 
     int index_pt  = 0;
     int index_y = 0;
 
-    for(int i=0; i<{lenx}; ++i){{
+    for(int i=0; i<{lenx_bs_kin}; ++i){{
 
     if ((b_pt > pt_edges_cpp[i]) && (b_pt < pt_edges_cpp[i+1])){{
         index_pt = i;
@@ -688,7 +692,7 @@ ROOT.gInterpreter.Declare(rf'''double get_w_bs_kin_up(float b_pt, float b_abs_y)
       }} 
     }}
 
-    for(int i=0; i<{leny}; ++i){{
+    for(int i=0; i<{leny_bs_kin}; ++i){{
 
     if ((b_abs_y > y_edges_cpp[i]) && (b_abs_y < y_edges_cpp[i+1])){{
         index_y = i;
@@ -704,14 +708,14 @@ ROOT.gInterpreter.Declare(rf'''double get_w_bs_kin_up(float b_pt, float b_abs_y)
 
 ROOT.gInterpreter.Declare(rf'''double get_w_bs_kin_down(float b_pt, float b_abs_y){{
 
-    float scale_factors_cpp[{lenx}][{leny}] = {bs_kin_str_down};
-    float pt_edges_cpp [{lenx + 1}] = {{{pt_edges_str}}};
-    float y_edges_cpp[{leny + 1}] = {{{y_edges_str}}};
+    float scale_factors_cpp[{lenx_bs_kin}][{leny_bs_kin}] = {bs_kin_str_down};
+    float pt_edges_cpp [{lenx_bs_kin + 1}] = {{{pt_edges_str}}};
+    float y_edges_cpp[{leny_bs_kin + 1}] = {{{y_edges_str}}};
 
     int index_pt  = 0;
     int index_y = 0;
 
-    for(int i=0; i<{lenx}; ++i){{
+    for(int i=0; i<{lenx_bs_kin}; ++i){{
 
     if ((b_pt > pt_edges_cpp[i]) && (b_pt < pt_edges_cpp[i+1])){{
         index_pt = i;
@@ -719,7 +723,7 @@ ROOT.gInterpreter.Declare(rf'''double get_w_bs_kin_down(float b_pt, float b_abs_
       }} 
     }}
 
-    for(int i=0; i<{leny}; ++i){{
+    for(int i=0; i<{leny_bs_kin}; ++i){{
 
     if ((b_abs_y > y_edges_cpp[i]) && (b_abs_y < y_edges_cpp[i+1])){{
         index_y = i;

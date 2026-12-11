@@ -183,9 +183,10 @@ if args.channel == "hb":
   forLoop += f"\n.Define  ('gen_bs_y'          ,'get_rapidity(gen_bs_eta, gen_bs_phi, gen_bs_pt, gen_bs_m)') \\"
   forLoop += f"\n.Define  ('gen_abs_bs_y'      ,'abs(gen_bs_y)                                           ') \\"
   forLoop += f"\n.Define  ('w_bs_kin_old'      ,'get_w_bs_kin(gen_bs_pt, gen_abs_bs_y)                   ') \\"
-  forLoop += f"\n.Define  ('w_bs_kin'          ,'get_bs_pt_weight(gen_bs_pt)') \\"
-  forLoop += f"\n.Define  ('w_bs_kin_up'       ,'get_w_bs_kin_up(gen_bs_pt, gen_abs_bs_y)                ') \\"
-  forLoop += f"\n.Define  ('w_bs_kin_down'     ,'get_w_bs_kin_down(gen_bs_pt, gen_abs_bs_y)              ') \\"
+  forLoop += f"\n.Define  ('w_bs_kin'          ,'1.0') \\"
+  forLoop += f"\n.Define  ('w_bs_kin_up'       ,'1.0 + abs(1 - get_bs_pt_weight(gen_bs_pt))') \\"
+  forLoop += f"\n.Define  ('w_bs_kin_down'     ,'1.0 - abs(1 - get_bs_pt_weight(gen_bs_pt))') \\"
+
 
   forLoop += f"\n.Define  ('abs_mu_eta'        ,'abs(mu_eta)                                             ') \\"
   forLoop += f"\n.Define  ('dxy_mu_err_pv_corr','get_corr_dxy(mu_pt_old, abs_mu_eta, dxy_mu_err_pv)          ') \\"
@@ -271,7 +272,8 @@ if args.channel == "data":
 # take snapshot               #
 ###############################
 
-forLoop += f"\n.Filter(selec).Snapshot(\"tree\", destination)"
+#forLoop += f"\n.Filter(selec).Snapshot(\"tree\", destination)"
+forLoop += f"\n.Filter(selec).Snapshot(\"tree\", destination, \"^(?!ds_geo$).*\")"
 print(forLoop)
 
 # loop over all to be skimmed files
@@ -349,8 +351,8 @@ for i,j in enumerate(range(0, len(inputfiles), filesPerJob)):
         f'-o {dt_in}_{args.selection}/logs/log_{i}.txt',
         f'-e {dt_in}_{args.selection}/errs/err_{i}.txt',
         #'--mem=1500M',
-        '--mem=2000M',
-        '--cpus-per-task=4',
+        '--mem=6000M',
+        #'--cpus-per-task=4',
         f'--job-name=SKIM_{args.channel}',
         f'--time={time}',
         f'{dt_in}_{args.selection}/skimmer_{i}.sh',
