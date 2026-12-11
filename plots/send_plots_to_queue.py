@@ -573,12 +573,10 @@ print(f"====> Running on the following files: \n sig: {path_sig} \n hb: {path_hb
 
 
 print(f"==> Files for signal:", files_sig)
-chainSigSB, rdfSigSB     = getRdf( files_sig , path_sig , debug = debug)
 chainSig,   rdfSig       = getRdf( files_sig , path_sig , debug = debug)
 
 print(f"==> Files for hb:", files_hb)
 chainHb,    rdfHb        = getRdf( files_hb  , path_hb  , debug = debug)
-_,          rdfHbHammer  = getRdf( files_hb  , path_hb  , debug = debug)
 
 print(f"==> Files for data:", files_data)
 chainData,  rdfData      = getRdf( files_data, path_data, debug = debug)
