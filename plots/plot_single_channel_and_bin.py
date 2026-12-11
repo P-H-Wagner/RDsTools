@@ -21,7 +21,7 @@ from blinding import *
 import numpy as np
 from cms_style import CMS_lumi
 
-#ROOT.ROOT.EnableImplicitMT(8)
+ROOT.ROOT.EnableImplicitMT(8)
 
 def boolean_string(s):
     if s not in {"false", "true"}:
@@ -364,6 +364,17 @@ if pastNN:
 #
 #  path_data_sf  = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/bdt_weighted_data/" 
 
+if (bdt and not bdt2):
+
+  if parts:  
+    #files_data = [f"{pnn_model}/data_bph{part}_{pnn_model}/" for part in parts]
+    files_data_sf = [f"{pnn_model}/data_bph{part}_{pnn_model}/" for part in parts]
+  else:
+    files_data = [f"{pnn_model}" ]
+
+  path_data_sf  = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/pnn_weighted_data/" 
+
+
 
 #update data again (bdt2 only exists with nn!)
 if (pastNN and bdt and bdt2):
@@ -559,6 +570,9 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
     #pileup is applied to all MC
     if total_w_str != "": total_w_str += " * w_pu"
     else                : total_w_str += "   w_pu"
+
+  if mc:
+    total_w_str += " * (dalitz_w)"
 
 
   print(f" ====> Total applied weight is: {total_w_str}" )
@@ -761,6 +775,7 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
       elif var == "kPi_m_wrong"  : tofill = "kPi_m_wrong_corr"
       elif var == "k1_pt"        : tofill = "k1_corr"
       elif var == "k2_pt"        : tofill = "k2_corr"
+      elif var == "phiPi_m_err"  : tofill = "phiPi_m / ds_custom_m_err"
       #elif var == "q2_coll"      : tofill = "q2_coll_corr"
       #elif var == "q2_lhcb_alt"  : tofill = "q2_lhcb_alt_corr"
       elif var == "dxy_mu_err_pv": tofill = "dxy_mu_err_pv_corr"
@@ -797,8 +812,8 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
           total_w_s_down = s_down
 
           if mc:
-            total_w_s_up   += " * trigger_sf"
-            total_w_s_down += " * trigger_sf"
+            total_w_s_up   += " * trigger_sf * dalitz_w "
+            total_w_s_down += " * trigger_sf * dalitz_w "
 
 
           ########################################
@@ -841,8 +856,8 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
           total_w_bs_tau_down = " ((is_bs == 1) ? w_bs_tau_down : 1.0)"
 
           if mc:
-            total_w_bs_tau_up   += " * trigger_sf"
-            total_w_bs_tau_down += " * trigger_sf"
+            total_w_bs_tau_up   += " * trigger_sf * dalitz_w "
+            total_w_bs_tau_down += " * trigger_sf * dalitz_w "
 
 
           if ff_central:
@@ -872,12 +887,12 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
 
       if kin_sys:
 
-          total_w_bs_kin_up   = " ((is_bs == 1) ? w_bs_kin_up   : 1.0 ) "
-          total_w_bs_kin_down = " ((is_bs == 1) ? w_bs_kin_down : 1.0 ) "
+          total_w_bs_kin_up   = " ((is_bs == 1) ? ( 1.0 + abs(w_bs_kin - 1.0))   : 1.0 ) "
+          total_w_bs_kin_down = " ((is_bs == 1) ? ( 1.0 - abs(w_bs_kin - 1.0))   : 1.0 ) "
 
           if mc:
-            total_w_bs_kin_up   += " * trigger_sf"
-            total_w_bs_kin_down += " * trigger_sf"
+            total_w_bs_kin_up   += " * trigger_sf * dalitz_w "
+            total_w_bs_kin_down += " * trigger_sf * dalitz_w "
 
 
           if ff_central:
@@ -912,8 +927,8 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
           total_w_pu_down = " w_pu_down "
 
           if mc:
-            total_w_pu_up   += " * trigger_sf"
-            total_w_pu_down += " * trigger_sf"
+            total_w_pu_up   += " * trigger_sf * dalitz_w"
+            total_w_pu_down += " * trigger_sf * dalitz_w"
 
 
           if ff_central: 
@@ -1154,7 +1169,7 @@ if args.channel == "Data":
   saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Data_{args.bin}.root")
 
 if args.channel == "Data_sf_pimu":
-  histo1d       = createHistos(args.data_selection,  rdfDataSf ,  sf_weights = bdt, sf_weights2 = bdt2,            region = args.bin, comb = "comb", combSys = True)
+  histo1d       = createHistos(args.data_selection,  rdfDataSf ,  sf_weights = bdt, sf_weights2 = bdt2,            region = args.bin, comb = "comb", combSys = False)
   saveHisto1D(histo1d, f"{args.toSave_plots}/histos_Data_sf_pimu_{args.bin}.root")
 
 

@@ -279,7 +279,7 @@ mass_sb_right = "    (phiPi_m >  2.02) && (phiPi_m < 2.025)"
 mass_center = " && ((phiPi_m >= 1.92) && (phiPi_m <= 2.02))"
 mass_full   = " (phiPi_m > 0) " #just need smth to avoid parsing errors of && && later
 
-
+#
 ################################################
 ## BINNING IN AN
 ################################################
@@ -336,6 +336,33 @@ binning_str.append( "(class==1)" + m3_left  + "&& (q2_coll >= 0)   && (q2_coll <
 #binning_str.append( "(class==1)" + m3 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[22]   = "score1" ;# "score1";
 ###############################################
 
+##################################################
+#### BINNING: q2 in ds_perp x dsPhoton_m slices
+##################################################
+##
+### for hammer
+#binning_str.append( mass_full                                                                                                        ); fitted_vars[0]  = "phiPi_m";
+#
+## comb control region
+#binning_str.append( mass_sb_left                                                                                                     ); fitted_vars[1]  = "phiPi_m";
+#binning_str.append( mass_sb_right                                                                                                    ); fitted_vars[2]  = "phiPi_m";
+#
+### central mass: ds_perp bin 1 (0 to 1)
+#binning_str.append( "(ds_perp >= 0)   && (ds_perp < 1.0) && (dsPhoton_m >= 2.0)  && (dsPhoton_m < 2.07)" + mass_center ); fitted_vars[3]  = "q2_coll";
+#binning_str.append( "(ds_perp >= 0)   && (ds_perp < 1.0) && (dsPhoton_m >= 2.07) && (dsPhoton_m < 2.13)" + mass_center ); fitted_vars[4]  = "q2_coll";
+#binning_str.append( "(ds_perp >= 0)   && (ds_perp < 1.0) && (dsPhoton_m >= 2.13) && (dsPhoton_m < 2.22)" + mass_center ); fitted_vars[5]  = "q2_coll";
+#
+### central mass: ds_perp bin 2 (1 to 1.5)
+#binning_str.append( "(ds_perp >= 1.0) && (ds_perp < 1.5) && (dsPhoton_m >= 2.0)  && (dsPhoton_m < 2.07)" + mass_center ); fitted_vars[6]  = "q2_coll";
+#binning_str.append( "(ds_perp >= 1.0) && (ds_perp < 1.5) && (dsPhoton_m >= 2.07) && (dsPhoton_m < 2.13)" + mass_center ); fitted_vars[7]  = "q2_coll";
+#binning_str.append( "(ds_perp >= 1.0) && (ds_perp < 1.5) && (dsPhoton_m >= 2.13) && (dsPhoton_m < 2.22)" + mass_center ); fitted_vars[8]  = "q2_coll";
+#
+### central mass: ds_perp bin 3 (1.5 to 3)
+#binning_str.append( "(ds_perp >= 1.5) && (ds_perp < 3.0) && (dsPhoton_m >= 2.0)  && (dsPhoton_m < 2.07)" + mass_center ); fitted_vars[9] = "q2_coll";
+#binning_str.append( "(ds_perp >= 1.5) && (ds_perp < 3.0) && (dsPhoton_m >= 2.07) && (dsPhoton_m < 2.13)" + mass_center ); fitted_vars[10] = "q2_coll";
+#binning_str.append( "(ds_perp >= 1.5) && (ds_perp < 3.0) && (dsPhoton_m >= 2.13) && (dsPhoton_m < 2.22)" + mass_center ); fitted_vars[11] = "q2_coll";
+#################################################
+#
 #for b in binning:
 # 
 #  # b is a list
@@ -343,6 +370,7 @@ binning_str.append( "(class==1)" + m3_left  + "&& (q2_coll >= 0)   && (q2_coll <
 #  #binning_str.append( f"( {split} > {b[0]} ) && ( {split} < {b[1]} )" + sb_string)  
 #  #binning_str.append( f"( {split} > {b[0]} ) && ( {split} < {b[1]} )" + mass_center)  
 #  binning_str.append( f"( {split} > {b[0]} ) && ( {split} < {b[1]} )" )  
+
 
 
 ##overwrite
@@ -515,6 +543,18 @@ if pastNN:
 #    files_data = [f"{bdt_model}" ]
 #
 #  path_data_sf  = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/bdt_weighted_data/" 
+
+if (bdt and not bdt2):
+
+  if parts:  
+    #files_data = [f"{pnn_model}/data_bph{part}_{pnn_model}/" for part in parts]
+    files_data_sf = [f"{pnn_model}/data_bph{part}_{pnn_model}/" for part in parts]
+  else:
+    files_data = [f"{pnn_model}" ]
+
+  path_data_sf  = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/pnn_weighted_data/" 
+
+
 
 #update data again (bdt2 only exists with nn!)
 if (pastNN and bdt and bdt2):
@@ -846,7 +886,8 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
     if total_w_str != "": total_w_str += " * w_pu"
     else                : total_w_str += "   w_pu"
 
-
+  if mc:
+    total_w_str += " * (dalitz_w)"
 
   print(f" ====> Total applied weight is: {total_w_str}" )
   print(f" ====> ff_sys: "        , ff_sys   )
@@ -1222,6 +1263,7 @@ def createBinnedPlots(splitter, regions, discriminator, controlPlotsHighMass = N
     #submitter command line
     #sh_command = f"sbatch -p short -o {toSave_plots}/log/log{i}.log -e {toSave_plots}/err/err{i}.err"
     #sh_command = f"sbatch -p short --cpus-per-task=4 --mem-per-cpu=4000M --time=60 "
+    #sh_command = f"sbatch -p standard --cpus-per-task=8 --mem-per-cpu=4000M --time=120 "
     sh_command = f"sbatch -p short --cpus-per-task=8 --mem-per-cpu=4000M --time=45 "
 
     with open( toSave_plots + f"/submitter_DsMu_ch{i}.sh"         , "w") as f:
