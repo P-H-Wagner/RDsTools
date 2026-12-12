@@ -1,3 +1,5 @@
+import ROOT
+import uproot
 import os 
 import sys
 from os import path
@@ -22,13 +24,14 @@ import pdb
 from matplotlib.ticker import LogLocator, LogFormatterExponent
 from matplotlib.ticker import LogFormatter
 
+ROOT.EnableImplicitMT()
 
 # do this before importing tf :)
 
 # ----- For CPU usage ----
-os.environ["OMP_NUM_THREADS"] = "8"          # OpenMP (used by NumPy, Eigen)
-os.environ["TF_NUM_INTRAOP_THREADS"] = "8"   # TensorFlow internal threading
-os.environ["TF_NUM_INTEROP_THREADS"] = "2"   # Parallel ops
+#os.environ["OMP_NUM_THREADS"] = "8"          # OpenMP (used by NumPy, Eigen)
+#os.environ["TF_NUM_INTRAOP_THREADS"] = "8"   # TensorFlow internal threading
+#os.environ["TF_NUM_INTEROP_THREADS"] = "2"   # Parallel ops
 
 # ----- For GPU usage ----
 #use one gpu :) (make only one visible)
@@ -64,13 +67,18 @@ import seaborn
 import yaml
 
 # ----- For CPU usage ----
-# Set thread counts before running anything
-tf.config.threading.set_intra_op_parallelism_threads(8)
-tf.config.threading.set_inter_op_parallelism_threads(2)
 
-# Optional: check what they were set to
-print("Intra-op threads:", tf.config.threading.get_intra_op_parallelism_threads())
-print("Inter-op threads:", tf.config.threading.get_inter_op_parallelism_threads())
+from concurrent.futures import ThreadPoolExecutor
+executor = ThreadPoolExecutor(16)
+
+
+## Set thread counts before running anything
+#tf.config.threading.set_intra_op_parallelism_threads(8)
+#tf.config.threading.set_inter_op_parallelism_threads(2)
+#
+## Optional: check what they were set to
+#print("Intra-op threads:", tf.config.threading.get_intra_op_parallelism_threads())
+#print("Inter-op threads:", tf.config.threading.get_inter_op_parallelism_threads())
 
 # ----- For GPU usage ----
 # For all visible gpu (0), the memory should be allocated on demand,
@@ -102,7 +110,16 @@ def boolean_string(s):
 parser = argparse.ArgumentParser()
 parser.add_argument('-dt', '--datetime'  , required=True)
 parser.add_argument('-d' , '--debug'     , action='store_true' )
+parser.add_argument("--sel"              , required = True, help = "specify baseline selection (choose one in helper.py)")
+
 args = parser.parse_args()
+
+if args.sel not in baselines.keys() :
+  raise ValueError ("Error: Not a valid key for --sel, please use one defined in helper.py")
+
+
+with open("/work/pahwagne/RDsTools/hammercpp/development_branch/weights/02_07_2026_15_35_35/average_weights.yaml","r") as f:
+  averages = yaml.safe_load(f)
 
 
 scratch_dir = f"/scratch/pahwagne/{args.datetime}"
@@ -126,44 +143,51 @@ dt = args.datetime
 #------------------input files-------------------
 
 
-baseline_selection = minimal 
-
-#trigger_data = "&& ((mu7_ip4 == 1) || (mu9_ip6 == 1))"
-#trigger_data  = " &&((mu7_ip4==1)||(mu8_ip3==1)||(mu8_ip5==1)||(mu8_ip6==1)||(mu9_ip4==1)||(mu9_ip5==1)||(mu9_ip6==1)||(mu12_ip6==1))"
+baseline_selection = with_iso #\
 trigger_branches = [
     "mu7_ip4", 
     "mu8_ip3", 
     "mu8_ip5", 
+    "mu8p5_3p5", 
     "mu8_ip6",
     "mu9_ip4", 
     "mu9_ip5", 
     "mu9_ip6", 
+    "mu10p5_3p5", 
     "mu12_ip6"
 ]
+
+
 trigger_data = ""
 trigger_mc   = ""
+#trigger_data = "&& ((mu7_ip4 == 1) )"
+#trigger_mc   = "&& ((mu7_ip4 == 1) )"
 
-#bdt is evaluated on the skimmed datasets :) 
-base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/bdt_weighted_data/{bdt_data}/"
-file_data = [base + f for f in os.listdir(base)]
+import glob
 
-#enough!
-file_data = file_data[:50]  
+#data
 
-#hammer is evaluated on the skimmed datasets :) 
-base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/hammer/25/{sig_cons_hammer_25}/" 
-file_sig = [base + f for f in os.listdir(base)]
+file_data = []
 
-base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{hb_cons_25[0]}/"
-file_hb = [base + f for f in os.listdir(base)]
+file_data += glob.glob(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/20261112_220444WS_fullBPark/*")
+file_data += glob.glob(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/20261112_100105WS_fullBPark/*")
+file_data += glob.glob(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/20261112_094331WS_fullBPark/*")
+file_data += glob.glob(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/20261112_083142WS_fullBPark/*")
 
 
-file_data = file_data[:70]  
+file_sig = []
+file_sig += glob.glob(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/hammer/25/{sig_hammer_flatNano}/*")
+file_sig += glob.glob(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/hammer/25/{sig_hammer_flatNano2}/*")
+
+
+file_hb = []
+file_hb += glob.glob(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/{hb_flatNanos[0]}_fullBPark/*")
+file_hb += glob.glob(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/{hb_flatNanos[1]}_fullBPark/*")
 
 if args.debug:
-  file_data = file_data[:5]  
-  file_sig  = file_sig [:5]  
-  file_hb   = file_hb  [:5]  
+  file_data = file_data[:10]  
+  file_sig  = file_sig [:10]  
+  file_hb   = file_hb  [:10]  
 
 #--------------------define sideband region (mlow, mhigh) and dump it into pickle ----------------
 
@@ -185,135 +209,119 @@ signalRegion = f"&& ({mlow} < phiPi_m) & (phiPi_m < {mhigh})"
 leftSB       = f"&& ({mlow3} < phiPi_m) & (phiPi_m < {mlow2})"
 rightSB      = f"&& ({mhigh2} < phiPi_m) & (phiPi_m < {mhigh3})"
 lowMass      = f"&& (dsMu_m < {bsMass_})"
+lowMass      = f""
 
 
 #--------------------define training features ----------------
-
 features = [
-    "phiPi_deltaR",
-    "kk_deltaR",
-    "dsMu_deltaR",
-    "bs_pt_coll",
-    "bs_pt_lhcb_alt",
-    "bs_pt_reco_1",
-    "bs_pt_reco_2",
-    "dsMu_m",
-    "phiPi_m",
-    "q2_coll",
-    "q2_lhcb_alt",
-    "q2_reco_1",
-    "q2_reco_2",
-    "pi_pt",
-    "pi_eta",
-    "mu_pt",
-    "mu_eta",
-    "k1_pt",
-    "k2_pt",
-    "cosPiK1",
-    "cosMuW_coll",
-    "cosMuW_lhcb_alt",
-    "cosMuW_reco_1",
-    "cosMuW_reco_2",
-    "e_star_coll",
-    "e_star_lhcb_alt",
-    "e_star_reco_1",
-    "e_star_reco_2",
-    "fv_chi2",
-    "tv_chi2",
-    "sv_chi2",
-    "lxy_ds",
-    "mu_id_medium",
-    "rel_iso_03_pv",
-    "mu_is_global",
-    "ds_vtx_cosine_xyz_pv"
-
-]
-
-
-kin_var = [
 
 # helicity
-#'cosPhiDs_lhcb_alt',
-#'cosPhiDs_reco_1',
-#'cosPhiDs_reco_2',
-#
-'abs(cosPiK1)',
+'cosPhiDs_lhcb_alt',
+'cosPhiDs_reco_1',
+'cosPhiDs_reco_2',
 
-'cosMuW_lhcb_alt', 
-'cosMuW_reco_1', 
-'cosMuW_reco_2', 
+'cosMuW_lhcb_alt',
+#'cosMuW_reco_1',
+#'cosMuW_reco_2',
+
+'cosPlaneDs_lhcb_alt',
+'cosPlaneDs_reco_1',
+'cosPlaneDs_reco_2',
+
+'cosPiK1',
 
 # vertex info
-'fv_chi2', # dont take prob, they can hit the prec. limit when small!
-'tv_chi2', # "
-'sv_chi2', # "
+#'fv_chi2', # dont take prob, they can hit the prec. limit when small!
+#'tv_chi2', # "
+#'sv_chi2', # "
 
 # displacement
-'lxy_bs_sig',
-'lxy_ds_sig',
+'lxyz_bs_sig', #contains nans
+'lxyz_ds_sig', #contains nans
 
-'dxy_mu_sig_pv',
-'dxy_mu_sig_sv',
+#'dxy_mu_sig_pv',
+#'dxy_mu_sig_sv',
 
 # kinematics
 'mu_pt',
 'mu_eta',
 'pi_pt',
-'pi_eta',
+#'pi_eta',
 'k1_pt',
-'k1_eta',
+#'k1_eta',
 'k2_pt',
-'k2_eta',
+#'k2_eta',
 
 # masses
-'kk_m',
+#'kk_m',
 #'phiPi_m',
-'dsMu_m',
+#'dsMu_m',
 
 # delta R
-'kk_deltaR',
-'phiPi_deltaR',
-'dsMu_deltaR',
+#'kk_deltaR',
+#'phiPi_deltaR',
+#'dsMu_deltaR',
 
 # q2 and co
-'q2_coll',
-'e_star_coll',
 
-#'bs_boost_lhcb_alt',
 'bs_pt_lhcb_alt',
 'e_star_lhcb_alt',
-#'m2_miss_lhcb_alt',
-'pt_miss_lhcb_alt',
+'q2_lhcb_alt',
 'm2_miss_lhcb_alt',
+'pt_miss_lhcb_alt',
 
-#'bs_boost_reco_1',
 'bs_pt_reco_1',
 'e_star_reco_1',
 'q2_reco_1',
 'pt_miss_reco_1',
 'm2_miss_reco_1',
 
-#'bs_boost_reco_2',
 'bs_pt_reco_2',
 'e_star_reco_2',
 'q2_reco_2',
 'pt_miss_reco_2',
 'm2_miss_reco_2',
 
-'disc_negativity',
-'ds_vtx_cosine_xy_pv',
-'kappa',
+#'disc_negativity',
+#'ds_vtx_cosine_xy_pv',
+#'kappa',
 
-'signed_decay_ip3d_mu_ds_sv',
+#'signed_decay_ip3d_mu_ds_sv',
 'signed_decay_ip3d_mu_bs_sv',
 
-'rel_iso_03',
+#'rel_iso_03',
 'rel_iso_03_pv',
-'rel_iso_03_sv',
-'rel_iso_03_ds_sv',
-'rel_iso_03_tv',
+#'rel_iso_03_sv',
+#'rel_iso_03_ds_sv',
+#'rel_iso_03_tv',
+
+"e_gamma",
+
+#"photon_pt",
+#"gamma_dm",
+#"dsPhotonMu_m",
+
+"bs_mass_corr",
+#"bs_mass_corr",
+#"bs_mass_corr_photon)",
+#"ds_perp",
+#"ds_perp_photon",
+"ds_mu_perp",
+#"ds_mu_perp_photon"
+
+#'ds_rf_cos_pi'       , 
+#'ds_rf_psi'          , 
+#'ds_rf_cos_k'        , 
+#'ptfrac_pi'          , 
+#'ptfrac_kss'         , 
+#'efrac_kss_kk'       , 
+#'m_kos_pi'           , 
+#'m_kos_kss2pi'       , 
 
 ]
+
+
+kin_var = features
 
 hammer = [
 "central_w",
@@ -322,6 +330,7 @@ hammer = [
 trigger_sf = [
 "trigger_sf",
 ]
+
 
 class Sample(object):
   '''
@@ -343,56 +352,29 @@ class Sample(object):
       #signals
       #print("hammer branches")
       branches = kin_var + trigger_branches + ['event'] + hammer + trigger_sf #event will be removed later!
-      #branches = kin_var + ['event'] #event will be removed later!
 
     elif self.signal == 4: #hb
       branches = kin_var + trigger_branches + ['event'] + trigger_sf #event will be removed later!
 
     else: #data
-      branches = kin_var + trigger_branches + ['event','sf_weights'] #event will be removed later!
+      branches = kin_var + trigger_branches + ['event'] #event will be removed later!
       select_trigger = True
 
     print("====> analyzing:",self.signal)
 
     if isinstance(filename, list):
-
-      pd_list = []
-      for name in filename:
-        f = ROOT.TFile(name)
-        tree_obj = f.Get(self.tree)
-        arr = tree2array(tree_obj,selection = self.selection, branches = branches) #event will be removed later!
-
-        # NEW! select trigger here
-        intermediate = pd.DataFrame(arr)
-
-        # a pandas mask to select the trigger
-        trigger_mask = np.logical_or.reduce([intermediate[trigger] == 1 for trigger in trigger_branches])  
-        intermediate = intermediate[trigger_mask]
-
-        #append
-        pd_list.append(intermediate)
-
-      self.df = pd.concat(pd_list)
-      #pdb.set_trace()
-
-
-    else: 
-      f = ROOT.TFile(self.filename)
-      tree_obj = f.Get(self.tree)
-      arr = tree2array(tree_obj,selection = self.selection, branches = branches ) #event will be removed later!
-
-      # NEW! select trigger here
-      intermediate = pd.DataFrame(arr)
-
-      # a pandas mask to select the trigger
-      trigger_mask = np.logical_or.reduce([intermediate[trigger] == 1 for trigger in trigger_branches])  
-      intermediate = intermediate[trigger_mask]
-
-      self.df = intermediate 
-
-
+        rdf = ROOT.RDataFrame(self.tree, filename)
+    else:
+        rdf = ROOT.RDataFrame(self.tree, self.filename)
+    
+    rdf = rdf.Filter(selection)
+    
+    np_dict = rdf.AsNumpy(columns=branches)
+    
+    self.df = pd.DataFrame(np_dict)
+    
     pd.options.mode.chained_assignment = None
-    self.df['is_signal'] = signal
+    self.df["is_signal"] = signal
 
 
 class Trainer(object):
@@ -482,20 +464,67 @@ class Trainer(object):
     label       = {0: r" \mu", 1:r" \tau", 10:r" \mu^{*}", 11: r" \tau^{*}", -1: r" H_{b}" }
     class_label = {class_id: [] for class_id in mc_classes}
 
+    wrong_sign   = "&& ((mu_charge*pi_charge > 0) && (k1_charge*k2_charge < 0))" # only flip pi-mu charge!
+    correct_sign = "&& ((k1_charge*k2_charge < 0) && (mu_charge*pi_charge < 0))"
+
+    # NEW: remove D+ window from training!
+    d_plus_window = 0.05
+    lambda_window = 0.05
+    
+    k1_pi_charge = f"(k1_charge * pi_charge)"
+    k2_pi_charge = f"(k2_charge * pi_charge)"
+    
+    d_plus_k1_wrong     = f"fabs(kPiPi_m_k1_wrong - 1.869)"
+    d_plus_k2_wrong     = f"fabs(kPiPi_m_k2_wrong - 1.869)"
+    lambda_k1_wrong     = f"fabs(pKPi_m_k1_wrong - 2.28646)"
+    lambda_k2_wrong     = f"fabs(pKPi_m_k2_wrong - 2.28646)"
+    
+    correct_sign += f"&& (({k2_pi_charge} > 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_pi_charge} > 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
+    wrong_sign   += f"&& (({k2_pi_charge} > 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_pi_charge} > 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
+    
+    correct_sign += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) "
+    wrong_sign   += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) "
+    
+
     for mc_id, class_id in zip (mc_ids,mc_classes):
 
       class_label[class_id].append(label[mc_id]) 
 
       if mc_id >= 0: 
-        mc_sample            = Sample(filename = file_sig,    selection=self.baseline_selection  + trigger_mc + f'&& (gen_sig == {mc_id})' + lowMass ,                tree = tree_name,signal = class_id).df
+        mc_sample            = Sample(filename = file_sig,    selection=self.baseline_selection  + trigger_mc + f'&& (gen_sig == {mc_id})' + lowMass + correct_sign,                tree = tree_name,signal = class_id).df
 
       else:
-        mc_sample0          = Sample(filename = file_hb,     selection=self.baseline_selection  + trigger_mc + hb_selec + lowMass ,                tree = tree_name,signal = class_id).df
+        mc_sample0          = Sample(filename = file_hb,     selection=self.baseline_selection  + trigger_mc + hb_selec + lowMass + correct_sign,                tree = tree_name,signal = class_id).df
         mc_sample           = pd.concat([mc_sample0], sort = False)
+    
+
+      #count before nans 
+      mc_before_nan = len(mc_sample)
+
+      # count NaNs and infs per column
+      nan_counts = mc_sample.isna().sum()
+      inf_counts = np.isinf(mc_sample).sum()
       
+      bad_counts = nan_counts + inf_counts
+      bad_columns = bad_counts[bad_counts > 0].sort_values(ascending=False)
+
+      #clean nans
+      mc_sample     = mc_sample.replace([np.inf, -np.inf], np.nan) 
+      mc_sample     = mc_sample.dropna()
+      #count after nans 
+      mc_after_nan  = len(mc_sample)
+
+      if ((mc_after_nan/mc_before_nan) < 0.99): 
+        print(" --- ALERT --- \n too many events lost due to nans!")
+        print("Columns with NaN/Inf values:")
+        print(bad_columns)
+        #sys.exit() 
+
       mc_train, mc_test = train_test_split(mc_sample,test_size = 0.2,random_state = 1000)
 
       f = open(self.outdir + "/settings.txt", "a")
+      f.write(f"We are training on: {file_sig[0]}, ..., {file_hb[0]}, ..., {file_data[0]}, ...\n" )
+      f.write(f"With trigger data {trigger_data} and trigger mc {trigger_mc} \n" )
       f.write(f"train sample for signal {mc_id} has class name {class_id} and contains {len(mc_train)} events \n" )
       f.write(f"test sample for signal {mc_id} has class name {class_id} and contains {len(mc_test)} events \n"   )
       f.close()
@@ -519,19 +548,31 @@ class Trainer(object):
 
     #siebands used for the comb. bkg
 
-    sign_flip   = " && ((k1_charge*k2_charge < 0) && (pi_charge*mu_charge>0))"
-    #sign_flip   = " && ((k1_charge*k2_charge > 0) || (pi_charge*mu_charge>0))"
-
-    #data_selec  = self.baseline_selection + sign_flip + signalRegion + lowMass
-    data_selec  = self.baseline_selection + sign_flip + lowMass 
+    data_selec  = self.baseline_selection + wrong_sign + lowMass 
 
     data_sample_sf = Sample(filename=file_data,   selection=data_selec + trigger_data , tree = 'tree',signal = data_id).df
     data_sample  = pd.concat([data_sample_sf], sort = False)
+
+    
+    #count before nans 
+    data_before_nan = len(data_sample)
+    #clean nans
+    data_sample     = data_sample.replace([np.inf, -np.inf], np.nan) 
+    data_sample     = data_sample.dropna()
+    #count after nans 
+    data_after_nan  = len(data_sample)
+
+    if ((data_after_nan/data_before_nan) < 0.99): print(" --- ALERT --- \n to many events lost due to nans!"); sys.exit()
+
+
+    #random sampling
+    #data_sample  = data_sample.sample(n=1000000, random_state=42, replace = False)
 
     data_train, data_test = train_test_split(data_sample, test_size=0.2, random_state = 1000)
 
     train[data_id] = data_train
     test [data_id] = data_test
+
 
     f = open(self.outdir + "/settings.txt", "a")
     f.write(f"train sample for data has class name {data_id} and  has {len(data_train)} events \n")
@@ -588,12 +629,20 @@ class Trainer(object):
       else:
         raise RuntimeError(f'Unknown scaler {self.scaler_type} - Aborting...')
 
-      qt.fit(X[self.features])
-      xx = qt.transform(X[self.features])
+      x = X[self.features]
+      #x     = x.clip(lower=lower, upper=upper, axis=1) #leasds to pile structure
+      #pdb.set_trace()
+      #individual clipping:
+      #mask = x["q2_coll > 0"] & \
+      #       x["tv_chi2 < 50"] & \ 
+      #       x["sv_chi2 < 50"] & \ 
 
+      qt.fit(x)
+      xx = qt.transform(x)
       #xx = np.clip(xx, np.percentile(xx, 0.01, axis=0),np.percentile(xx, 99.9, axis=0) )
+      #xx = np.clip(x, -X_max, X_max) 
 
-      return xx, qt
+      return x, xx, qt
 
 
   def preprocessing(self, train_samples, test_samples):
@@ -625,9 +674,56 @@ class Trainer(object):
     #train["total_w"] = train["sf_weights"] * train["central_w"] * train["trigger_sf"]
     #test ["total_w"] = test ["sf_weights"] * test ["central_w"] * test ["trigger_sf"]
 
-    train["total_w"] = train["central_w"] * train["trigger_sf"]
-    test ["total_w"] = test ["central_w"] * test ["trigger_sf"]
+    av_dsmu      = averages["central_w_dsmu"]
+    av_dstau     = averages["central_w_dstau"]
+    av_dsstarmu  = averages["central_w_dsstarmu"]
+    av_dsstartau = averages["central_w_dsstartau"]
+    
 
+    conditions = [
+        train["is_signal"] == 0,  
+        train["is_signal"] == 1,  
+        train["is_signal"] == 2,  
+        train["is_signal"] == 3,  
+        train["is_signal"] == 4,
+        train["is_signal"] == 5
+    ]
+    
+    averages = [
+        av_dstau,
+        av_dsstartau,
+        av_dsmu,
+        av_dsstarmu,
+        1.,
+        1.
+    ]
+
+
+
+    train["total_w"] = (
+        train["central_w"] * train["trigger_sf"] 
+        / np.select(conditions, averages, default=1.)
+    )
+
+    
+
+    test["total_w"] = (
+        test["central_w"] * test["trigger_sf"] 
+        / np.select(
+            [test["is_signal"] == i for i in range(6)],
+            averages,
+            default=1.
+        )
+    )
+
+    #train["total_w"] =  train["central_w"] * train["trigger_sf"] * train["sf_weights"]
+    #test ["total_w"] =  test ["central_w"] * test ["trigger_sf"] * test ["sf_weights"]
+
+    #train["total_w"] = train["sf_weights"] * train["central_w"] 
+    #test ["total_w"] = test ["sf_weights"] * test ["central_w"] 
+
+    #train["total_w"] =  train["central_w"] 
+    #test ["total_w"] =  test ["central_w"] 
 
     # even undo the splitting which is not used for k-folding
     main_df = pd.concat([train,test],sort= False)
@@ -643,7 +739,6 @@ class Trainer(object):
     #w_cols = ['central_w', 'event']
     #w_cols = ['sf_weights', 'central_w', 'event']
     w_cols = ['total_w', 'event']
-
     X       = pd.DataFrame(main_df, columns=list(set(self.features)) + ['event'] )
     Y       = pd.DataFrame(main_df, columns=['is_signal', 'event'])
     weights = pd.DataFrame(main_df, columns=w_cols)
@@ -670,9 +765,11 @@ class Trainer(object):
     # Prepare concat fold list for training ((n-1)/n) folds #
     #########################################################
 
+    x_folds_train  = []
     xx_folds_train = []
     y_folds_train  = []
     w_folds_train  = []
+
 
     for m in train_indices:
 
@@ -688,7 +785,7 @@ class Trainer(object):
 
       # scale the features
       # this is an important step!
-      xx_fold_train, qt =  self.doScaling(x_fold_train)
+      x_fold_train, xx_fold_train, qt =  self.doScaling(x_fold_train)
 
       # and make the xx pandas again after scaling(the rest still ist)
       xx_fold_train     = pd.DataFrame(xx_fold_train,  columns=list(set(self.features))) # alternative to X_train[self.features[:]]
@@ -700,6 +797,7 @@ class Trainer(object):
       w_fold_train  = w_fold_train .reset_index(drop=True)
 
       #append to big list
+      x_folds_train .append(x_fold_train)
       xx_folds_train.append(xx_fold_train)
       y_folds_train .append(y_fold_train)
       w_folds_train .append(w_fold_train)
@@ -710,6 +808,7 @@ class Trainer(object):
       print( ' ========> {} created'.format(scaler_filename))
 
     #after looping over all train indices, we pd concat the list      
+    x_train  = pd.concat(x_folds_train)
     xx_train = pd.concat(xx_folds_train)
     y_train  = pd.concat(y_folds_train)
     w_train  = pd.concat(w_folds_train)
@@ -728,7 +827,7 @@ class Trainer(object):
     y_val = y_val.drop("event", axis = 1)
     w_val = w_val.drop("event", axis = 1)
 
-    xx_val, qt =  self.doScaling(x_val)
+    x_val, xx_val, qt =  self.doScaling(x_val)
 
     # and make the xx pandas again after scaling(the rest still ist)
     xx_val     = pd.DataFrame(xx_val,  columns=list(set(self.features))) # alternative to X_val[self.features[:]]
@@ -749,6 +848,9 @@ class Trainer(object):
     #with open(f'{self.outdir}/xx_fold_{n}.pck'  , 'wb') as f:
     #  pickle.dump(xx_fold  ,f)
 
+    # we dont need the unscaled x_train anymore after here :)
+    with open(f"{scratch_dir}/x_train_{fold}.pck", "wb") as f:
+      pickle.dump(x_train, f)
  
     return xx_train, y_train, w_train, xx_val, y_val, w_val 
 
@@ -979,51 +1081,6 @@ class Trainer(object):
       pickle.dump(len(features), f)
 
     #sys.exit()
-
-    # history = model.fit(xx_train, y_train, validation_data=(xx_val, y_val, w_val_tf), epochs=self.epochs, callbacks=callbacks, batch_size=self.batch_size, verbose=True,class_weight = class_w , sample_weight = w_train_tf )
-
-    # remove sample weight for fast debugging!
-    #history = model.fit(xx_train, y_train, validation_data=(xx_val, y_val), epochs=self.epochs, callbacks=callbacks, batch_size=self.batch_size, verbose=True,class_weight = class_w  )
-
-    # remove class weights
-    #history = model.fit(xx_train, y_train, validation_data=(xx_val, y_val), epochs=self.epochs, callbacks=callbacks, batch_size=self.batch_size, verbose=True, sample_weight = pd.Series(w_train_flat))
- 
-    #epochs, toPlot_loss     = self.plotMetric(history, "loss"      ,"Training Loss"       , "Loss"   , fold = fold)
-    #epochs, toPlot_acc      = self.plotMetric(history, "acc"       ,"Training Accuracy"   , "Acc."   , fold = fold)
-    #epochs, toPlot_val_loss = self.plotMetric(history, "val_loss"  ,"Validation Loss"     , "Loss"   , fold = fold)
-    #epochs, toPlot_val_acc  = self.plotMetric(history, "val_acc"   ,"Validation Accuracy" , "Acc."   , fold = fold)
-
-    #h1_0,h2_0 = self.plotKSTest(model, xx_train, y_train, xx_val, y_val, 0, fold = fold)
-    #h1_1,h2_1 = self.plotKSTest(model, xx_train, y_train, xx_val, y_val, 1, fold = fold)
-    #h1_2,h2_2 = self.plotKSTest(model, xx_train, y_train, xx_val, y_val, 2, fold = fold)
-    #h1_3,h2_3 = self.plotKSTest(model, xx_train, y_train, xx_val, y_val, 3, fold = fold)
-    #h1_4,h2_4 = self.plotKSTest(model, xx_train, y_train, xx_val, y_val, 4, fold = fold)
-    #h1_5,h2_5 = self.plotKSTest(model, xx_train, y_train, xx_val, y_val, 5, fold = fold)
-
-    #score_0 = self.plotScore (model, xx_train, y_train, xx_val, y_val, 0, class_label, fold = fold)
-    #score_1 = self.plotScore (model, xx_train, y_train, xx_val, y_val, 1, class_label, fold = fold)
-    #score_2 = self.plotScore (model, xx_train, y_train, xx_val, y_val, 2, class_label, fold = fold)
-    #score_3 = self.plotScore (model, xx_train, y_train, xx_val, y_val, 3, class_label, fold = fold)
-    #score_4 = self.plotScore (model, xx_train, y_train, xx_val, y_val, 4, class_label, fold = fold)
-    #score_5 = self.plotScore (model, xx_train, y_train, xx_val, y_val, 5, class_label, fold = fold)
- 
-    #return epochs,          \
-    #       toPlot_loss,     \
-    #       toPlot_acc,      \
-    #       toPlot_val_loss, \
-    #       toPlot_val_acc,  \
-    #       score_0,         \
-    #       score_1,         \
-    #       score_2,         \
-    #       score_3,         \
-    #       score_4,         \
-    #       score_5,         \
-    #       h1_0, h2_0,      \
-    #       h1_1, h2_1,      \
-    #       h1_2, h2_2,      \
-    #       h1_3, h2_3,      \
-    #       h1_4, h2_4,      \
-    #       h1_5, h2_5,      \
 
 
   def plotMetric(self, history, history_key, title, ylabel, fold = None):
@@ -2267,7 +2324,7 @@ if __name__ == '__main__':
   #np.random.seed(1000)
   
   features = kin_var 
-  epochs = 3  #30 here
+  epochs = 100 #30 here
   #batch_size = 128 #128 here
   batch_size = 2000 #128 here
   scaler_type = 'standard'
@@ -2275,7 +2332,7 @@ if __name__ == '__main__':
   do_reduce_lr = False
   dirname = 'test'
   baseline_selection = baseline_selection 
-  nfolds = 10
+  nfolds = 10 
   frac_sb = 0.0
   frac_sf = 1.0
 
