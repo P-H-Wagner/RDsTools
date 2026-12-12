@@ -1,24 +1,32 @@
 import os
+import numpy as np
 from glob import glob
 from datetime import datetime
 import sys 
 import argparse
-
+import re #for pattern matchin
+import ROOT
 sys.path.append(os.path.abspath("/work/pahwagne/RDsTools/help"))
 from helper import *
 
 parser = argparse.ArgumentParser()
 #parser.add_argument('channel') # sig or hb or data
-parser.add_argument("-m", "--model",     required = True, help = "Specify NN model in format 'test_28May2025_16h33m29s'")
+#parser.add_argument("-t", "--trigger",   required = True, help = "Specify trigger mu7 or mu9")
 parser.add_argument("-c", "--channel",   required = True, help = "Specify which channel to evalue (sig, hb, ..)")
-parser.add_argument("-p", "--prod",   required = True, help = "Specify production year '24' or '25'")
+parser.add_argument("-s", "--sel",   required = True)
+#parser.add_argument("-p", "--prod",   required = True, help = "Specify production year '24' or '25'")
 parser.add_argument("-n", "--nFiles", help = "Specify #files to process")
+parser.add_argument("-m", "--model", help = "Specify nn model (overwrite helper.py)")
+parser.add_argument("--sign"             ,   required = False, help = "Specify channel")
 args = parser.parse_args()
 
-#remove test_ from model
-modelpath = args.model[5:]
+if args.model:
+  modelpath = args.model
+else:
+  modelpath = nn_model
+
 channel   = args.channel
-prod      = args.prod
+sel       = args.sel
 
 ######################################
 
@@ -27,9 +35,9 @@ prod      = args.prod
 
 #default
 queue = 'short' 
-time = 30
+time = 45 
 
-filesPerJob = 3
+filesPerJob = 1
 
 ######################################
 
@@ -57,84 +65,72 @@ def filesFromTxt(txtFile):
 # Input files
 
 inputfiles = []
-if prod == "24":
 
-  baseline_selection = base_wout_tv_24
- 
-  if args.channel == "data":
-    #bdt is evaluated on the skimmed datasets :) 
-    base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/bdt_weighted_data/{bdt_data_24}/"
-    inputfiles +=  filesFromFolder(base) 
- 
-  if args.channel == "sig": 
-    #hammer is evaluated on the skimmed datasets :) 
-    base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/hammer/{sig_cons_hammer_24}/" 
-    inputfiles +=  filesFromFolder(base) 
-  
-  if args.channel == "hb": 
-    base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{hb_cons_24[0]}/"
-    inputfiles +=  filesFromFolder(base) 
-  
-  if args.channel == "bs": 
-    base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{bs_cons_24[0]}/"
-    inputfiles +=  filesFromFolder(base) 
-  
-  if args.channel == "b0": 
-    base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{b0_cons_24[0]}/"
-    inputfiles +=  filesFromFolder(base) 
-  
-  if args.channel == "bplus": 
-    base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{bplus_cons_24[0]}/"
+baseline_selection = baselines[args.sel] 
+
+#lumps everything together
+if channel == "data":
+  #bdt is evaluated on the skimmed datasets :) 
+  for f in data_flatNanos:
+    base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/{f}_fullBPark/"
+    print(f"adding file {base}")
     inputfiles +=  filesFromFolder(base) 
 
-elif prod == "25":
+if f"bph" in channel  and "WS" in args.sign:
 
-  baseline_selection = base_wout_tv_25
-  # for now we only consider mu7
-  baseline_selection += " && (mu7_ip4) "
+  #split by part
+  for f in split_by_parts[channel]:
+    base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/{f}WS_fullBPark/"
+    inputfiles +=  filesFromFolder(base)
+    print(f"====> adding file {base} ")
 
-  if args.channel == "data":
-    #bdt is evaluated on the skimmed datasets :) 
-    base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/bdt_weighted_data/{bdt_data_25}/"
-    inputfiles +=  filesFromFolder(base) 
+  naming = channel + "WS"
 
-  if args.channel == "sig": 
-    #hammer is evaluated on the skimmed datasets :) 
-    base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/hammer/25/{sig_cons_hammer_25}/" 
-    inputfiles +=  filesFromFolder(base) 
-  
-  if args.channel == "hb": 
-    base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{hb_cons_25[0]}/"
-    inputfiles +=  filesFromFolder(base) 
-  
-  if args.channel == "bs": 
-    base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{bs_cons_25[0]}/"
-    inputfiles +=  filesFromFolder(base) 
-  
-  if args.channel == "b0": 
-    base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{b0_cons_25[0]}/"
-    inputfiles +=  filesFromFolder(base) 
-  
-  if args.channel == "bplus": 
-    base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{bplus_cons_25[0]}/"
-    inputfiles +=  filesFromFolder(base) 
- 
+
+
+if f"bph" in channel and "RS" in args.sign:
+
+  #split by part
+  for f in split_by_parts[channel]:
+    base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/{f}_fullBPark/"
+    inputfiles +=  filesFromFolder(base)
+    print(f"====> adding file {base} ")
+
+  naming = channel + ""
+
+
+if channel == "sig": 
+  base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/hammer/25/{sig_hammer_flatNano}/" 
+  print(f"====> adding file {base} ")
+  inputfiles +=  filesFromFolder(base) 
+
+
+  base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/hammer/25/{sig_hammer_flatNano2}/" 
+  print(f"====> adding file {base} ")
+  inputfiles +=  filesFromFolder(base) 
+  naming = "sig"
+
+
+if channel == "hb": 
+  base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/{hb_flatNanos[0]}_fullBPark/"
+  print(f"====> adding file {base} ")
+  inputfiles +=  filesFromFolder(base) 
+
+  base = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/skimmed/{args.sel}/{hb_flatNanos[1]}_fullBPark/"
+  print(f"====> adding file {base} ")
+  inputfiles +=  filesFromFolder(base) 
+  naming = "hb"
+
 #####################################
-
 
 if nFiles != -1:
   #process not the whole dataset but only nFiles
   inputfiles = inputfiles[0:nFiles] #50 files give ca 200k events
 
-os.makedirs(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/{channel}_{modelpath}/", exist_ok=True)
-os.makedirs(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/{channel}_{modelpath}/", exist_ok=True)
-os.makedirs(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/{channel}_{modelpath}/", exist_ok=True)
-os.makedirs(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/{channel}_{modelpath}/", exist_ok=True)
-os.makedirs(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/{channel}_{modelpath}/", exist_ok=True)
-os.makedirs(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/{channel}_{modelpath}/", exist_ok=True)
-os.makedirs(f"evaluation/{modelpath}/{args.channel}/"     , exist_ok=True)
-os.makedirs(f"evaluation/{modelpath}/{args.channel}/logs" , exist_ok=True)
-os.makedirs(f"evaluation/{modelpath}/{args.channel}/errs" , exist_ok=True)
+os.makedirs(f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/{naming}_{modelpath}/", exist_ok=True)
+os.makedirs(f"evaluation/{modelpath}/{naming}/"     , exist_ok=True)
+os.makedirs(f"evaluation/{modelpath}/{naming}/logs" , exist_ok=True)
+os.makedirs(f"evaluation/{modelpath}/{naming}/errs" , exist_ok=True)
 
 
 for i,j in enumerate(range(0, len(inputfiles), filesPerJob)):
@@ -144,9 +140,9 @@ for i,j in enumerate(range(0, len(inputfiles), filesPerJob)):
   #template
   temp = open("temp_evaluate_kfold.py", "rt")
   #file to write to
-  cfg = open(f"evaluation/{modelpath}/{args.channel}/eval_chunk_{i}.py", "wt")
+  cfg = open(f"evaluation/{modelpath}/{naming}/eval_chunk_{i}.py", "wt")
   #file to save things
-  fout = f"/scratch/pahwagne/score_trees/{args.channel}/{args.channel}_{modelpath}_flatChunk_{i}.root"  
+  fout = f"/scratch/pahwagne/score_trees/{naming}/{naming}_{modelpath}_flatChunk_{i}.root"  
 
 
   file_list = ', '.join(f'"{f}"' for f in fin)
@@ -154,7 +150,7 @@ for i,j in enumerate(range(0, len(inputfiles), filesPerJob)):
     "HOOK_FILES":      file_list,
     "HOOK_MODELPATH":  modelpath,
     "HOOK_SELEC":      baseline_selection,
-    "HOOK_CHANNEL":    args.channel,
+    "HOOK_CHANNEL":    channel,
     "HOOK_FILE_OUT":   fout,
     "HOOK_CHUNK":      str(i) 
   }
@@ -169,15 +165,17 @@ for i,j in enumerate(range(0, len(inputfiles), filesPerJob)):
 
   to_write = '\n'.join([
          '#!/bin/bash',
-         f'cd /work/pahwagne/RDsTools/classification/evaluation/{modelpath}/{args.channel}' ,
-         f'mkdir -p /scratch/pahwagne/score_trees/{args.channel}/',
+         f'eval "$(conda shell.bash hook)"',
+         'conda activate tf',
+         f'cd /work/pahwagne/RDsTools/classification/evaluation/{modelpath}/{naming}' ,
+         f'mkdir -p /scratch/pahwagne/score_trees/{naming}/',
          'ls /scratch/pahwagne/',
          f'python eval_chunk_{i}.py',
-         f'xrdcp /scratch/pahwagne/score_trees/{args.channel}/{args.channel}_{modelpath}_flatChunk_{i}.root root://t3dcachedb.psi.ch:1094///pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/{args.channel}_{modelpath}/{args.channel}_{modelpath}_flatChunk_{i}.root',
-         f'rm /scratch/pahwagne/score_trees/{args.channel}/{args.channel}_{modelpath}_flatChunk_{i}.root',
+         f'xrdcp /scratch/pahwagne/score_trees/{naming}/{naming}_{modelpath}_flatChunk_{i}.root root://t3dcachedb03.psi.ch:1094///pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/{naming}_{modelpath}/{naming}_{modelpath}_flatChunk_{i}.root',
+         f'rm /scratch/pahwagne/score_trees/{naming}/{naming}_{modelpath}_flatChunk_{i}.root',
      ])
 
-  with open(f"evaluation/{modelpath}/{args.channel}/submitter_chunk_{i}.sh", "wt") as flauncher:
+  with open(f"evaluation/{modelpath}/{naming}/submitter_chunk_{i}.sh", "wt") as flauncher:
     flauncher.write(to_write)
 
 
@@ -186,12 +184,12 @@ for i,j in enumerate(range(0, len(inputfiles), filesPerJob)):
         'sbatch',
         '-p '+queue,
         '--account=t3',
-        f'-o evaluation/{modelpath}/{args.channel}/logs/chunk_{i}.log',
-        f'-e evaluation/{modelpath}/{args.channel}/errs/chunk_{i}.err',
-        '--mem=2000M',
+        f'-o evaluation/{modelpath}/{naming}/logs/chunk_{i}.log',
+        f'-e evaluation/{modelpath}/{naming}/errs/chunk_{i}.err',
+        '--mem=6000M',
         f'--job-name=EVAL_{i}',
         f'--time={time}',
-        f'evaluation/{modelpath}/{args.channel}/submitter_chunk_{i}.sh',
+        f'evaluation/{modelpath}/{naming}/submitter_chunk_{i}.sh',
      ])
 
   print(command_sh_batch)
