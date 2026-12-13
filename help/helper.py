@@ -143,52 +143,14 @@ qcd_pt_600_to_800     = "02_11_2026_16_56_41"
 qcd_pt_800_to_1000    = ""
 qcd_pt_1000_to_inf    = "02_11_2026_16_57_52"
 
+# CLASSIFIER BDT and pnn
+#nn_model = "2026_12_10_13_07_12"
+#pnn_model = "10_12_2026_21_51_39"
 
-#### BDT 
+# CLASSIFIER NN and pnn
+nn_model = "2026_12_12_01_43_08"
+pnn_model = "12_12_2026_11_37_32"
 
-#bdt_model = "27_02_2026_08_25_42" #model for 02Feb2026_13h29m45s
-#bdt_model="27_02_2026_08_43_51" #evaluated data for model 02Feb2026_13h29m45s (back then different filename)
-
-##bdt_data_afternn = "09_03_2026_10_22_26" #for model 02Feb2026_13h29m45s
-#bdt_data_afternn = "24_02_2026_09_46_20" #for model 02Feb2026_09h24m08s 
-
-#bdt_model="27_02_2026_08_43_51" #for model 02Feb2026_09h24m08s  
-
-
-#bdt_model = "23_06_2026_09_19_47" #for bdt 2026_06_19_09_32_52
-#bdt_model="01_07_2026_09_22_13" #for bdt 2026_07_01_00_48_47
-#bdt_model = "02_07_2026_07_53_24" #for bdt 2026_07_01_16_29_30
-
-#bdt_model = "24_08_2026_14_40_14"#for bdt 2026_07_01_00_48_47 but with trigger bug fixed and only right SB!
-#bdt_model = "01_09_2026_11_09_59"#for bdt 2026_07_01_00_48_47 but with new SF and also high mass sideband!
-#bdt_model = "03_09_2026_12_06_16"#for bdt 2026_08_31_14_54_56 but with new SF and also high mass sideband!
-#bdt_model="21_09_2026_20_24_53" #for bdt 2026_08_31_14_54_56 high mass only
-#bdt_model = "22_09_2026_12_59_43" #for bdt 2026_09_18_16_49_58 high mass only
-#bdt_model = "23_09_2026_14_27_15" #for bdt 2026_09_18_16_49_58 left sideband
-
-#bdt_model = "29_09_2026_17_42_15" # EASY BDT ON PT AND ETA ONLY; PRE CLASSIFIER
-#bdt_model = "29_09_2026_17_59_54" # FULL BDT; PRE CLASSIFIER
-
-#bdt_model = "16_10_2026_12_20_51" #for NEW CAND SELECTION (dsMu_pt)
-#bdt_model = "20_10_2026_09_03_20" #for NEW CAND SELECTION (RANDOM) 
-#bdt_model = "21_10_2026_09_48_34" #for NEW CAND SELECTION (RANDOM) AND WITHOUT BUG OF MISSING PART A 
-#bdt_model = "26_10_2026_14_54_34" #for NEW CAND SELECTION (RANDOM) AND WITHOUT BUG OF MISSING PART A, and without D+ window!
-
-bdt_model = "24_11_2026_17_13_15"
-bdt_model = "25_11_2026_21_10_57"
-bdt_model = "26_11_2026_10_43_22" #without veto bug
-bdt_model = "01_12_2026_00_13_56" #without veto bug 2.0
-
-pnn_model = "10_12_2026_21_51_39"
-
-
-#NN before PNN:
-#2026_12_10_13_07_12
-
-
-####### REDO OLD LOGIC
-
-#bdt_model = "16_07_2026_08_28_03" # this is a bdt model BEFORE NN training on base_wout and mu7 only
 
 
 #### signflip fit for relative normalization used in analysis note     : 08_12_2025_13_34_12 
@@ -211,44 +173,6 @@ pnn_model = "10_12_2026_21_51_39"
 # shapes plot of different reconstructions: not yet in analysis note   : #on mu9
 # more shapes to put in appendix if needed: used in analysis note      : 
 # hb inclusive cocktail list is taken from this folder                 : inclusive_HbToDsPhiKKPiMuNu_MINI_25mar21_v1 in the /gen repo
-
-# kk constrained 
-nn_25_mu7 = "02Feb2026_13h29m45s" #"05Dec2025_11h14m48s" #with new hb: 02Feb2026_13h29m45s
-nn_25_mu9 = "02Feb2026_09h24m08s" #"05Dec2025_11h15m22s" #with new hb: 02Feb2026_09h24m08s
-#nn_model = "02Feb2026_13h29m45s"
-
-# HAMMER ISGW2  everywhere
-#nn_model = "2026_07_01_00_48_47" # bdt with photon info :))
-#nn_model="2026_08_31_14_54_56"
-#nn_model = "2026_09_18_16_49_58" # bdt with 7 classes!
-#nn_model = "2026_09_30_10_43_48" #easy bdt with 7 classes, jsut on pt and eta
-#nn_model = "2026_10_01_08_54_20" #full bdt with 7 classes, jsut on pt and eta
-#nn_model = "2026_10_17_19_42_56" #for bdt correction 16_10_2026_12_20_51
-#nn_model="2026_10_19_12_27_12" #wout mu pt for max dsMu_pt
-#nn_model="2026_10_19_16_02_40" #wout mu pt and only mu7_ip4 for max dsMu_pt
-#nn_model="2026_10_20_09_40_58" #wout mu pt and only mu7_ip4 for RANDOM SORTING 
-#nn_model="2026_10_21_13_32_23" #wout mu pt and all triggers for RANDOM SORTING with NEW SF 
-#nn_model="2026_10_26_15_29_14" #wout mu pt and all triggers for RANDOM SORTING with NEW SF and without D+ window!
-#nn_model = "2026_10_27_09_09_55"
-#nn_model = "2026_11_26_11_28_42"
-nn_model = "2026_12_01_01_03_04"
-
-cons_pastNN_25_mu7    = {}
-cons_pastNN_25_mu7["sig"  ] = "sig_"    + nn_25_mu7
-cons_pastNN_25_mu7["hb"   ] = "hb_"     + nn_25_mu7
-cons_pastNN_25_mu7["bs"   ] = "bs_"     + nn_25_mu7
-cons_pastNN_25_mu7["b0"   ] = "b0_"     + nn_25_mu7
-cons_pastNN_25_mu7["bplus"] = "bplus_"  + nn_25_mu7
-cons_pastNN_25_mu7["data" ] = "data_"   + nn_25_mu7
-
-
-cons_pastNN_25_mu9    = {}
-cons_pastNN_25_mu9["sig"  ] = "sig_"    + nn_25_mu9
-cons_pastNN_25_mu9["hb"   ] = "hb_"     + nn_25_mu9
-cons_pastNN_25_mu9["bs"   ] = "bs_"     + nn_25_mu9
-cons_pastNN_25_mu9["b0"   ] = "b0_"     + nn_25_mu9
-cons_pastNN_25_mu9["bplus"] = "bplus_"  + nn_25_mu9
-cons_pastNN_25_mu9["data" ] = "data_"   + nn_25_mu9
 
 
 sig_pastNN  = "sig_"    + nn_model
@@ -408,8 +332,11 @@ sig_hammer_flatNano2 = "signal_default_14_11_2026_10_03_36" # "
 #sig_hammer_flatNano2 = "signal_default_03_12_2026_15_51_37" #skimmed with dalitz and bs kin ricc
 
 #SKIMMED: 126 and 167
-sig_hammer_flatNano  = "signal_default_08_12_2026_16_06_14" #skimmed with dalitz and bs kin ricc and new branches
-sig_hammer_flatNano2 = "signal_default_08_12_2026_16_06_53" #skimmed with dalitz and bs kin ricc and new branches
+#sig_hammer_flatNano  = "signal_default_08_12_2026_16_06_14" #skimmed with dalitz and bs kin ricc and new branches
+#sig_hammer_flatNano2 = "signal_default_08_12_2026_16_06_53" #skimmed with dalitz and bs kin ricc and new branches
+
+sig_hammer_flatNano  = "signal_default_11_12_2026_07_03_04" #skimmed with dalitz and bs kin ricc and new branches and fixed bs kin bug
+sig_hammer_flatNano2 = "signal_default_11_12_2026_07_03_17" #skimmed with dalitz and bs kin ricc and new branches and fixed bs kin bug
 
 
 
