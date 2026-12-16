@@ -85,7 +85,8 @@ data_path_rs = []
 #  data_path_rs.append(f_right) 
 #  print(f"appending: {f_right}")
 
-model = "2026_12_09_17_13_44"
+model = "2026_12_10_13_07_12"
+model = "2026_12_12_01_43_08"
 f_wrong = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/data_bph1WS_{model}/*"
 f_right = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/data_bph1_{model}/*"
 
@@ -159,7 +160,7 @@ hb_weight     = "trigger_sf * w_pu "
 
 
 n_folds       = 5        # fold of an event = event % 5
-w_max         = 20.0     # maximum weight
+w_max         = 40.0     # maximum weight
 val_fraction  = 0.1      # fraction of the training events used for the early stopping
 max_per_class = 2000000  # use at most this many wrong / right sign events in the training
 max_mc        = 1000000  # use at most this many events per MC sample
@@ -210,7 +211,7 @@ def getDf(path, branches = None, selection = None, debug = None):
 
   if debug:
     print("Loading less files for debugging...")
-    files = files[:10]
+    files = files[:3]
     print(files)
 
   dfs = []
@@ -292,8 +293,8 @@ pimu_wrong   = "&& ((mu_charge*pi_charge > 0) && (k1_charge*k2_charge < 0))" # p
 kk_wrong     = "&& ((k1_charge*k2_charge > 0))"                              # kk wrong 
 correct_sign = "&& ((k1_charge*k2_charge < 0) && (mu_charge*pi_charge < 0))"
 
-d_plus_window = 0.06 #0.050 # GeV
-lambda_window = 0.06 #0.020 # GeV
+d_plus_window = 0.05 #0.050 # GeV
+lambda_window = 0.05 #0.020 # GeV
 
 #check charge between kaon and pion
 k1_pi_charge = f"(k1_charge * pi_charge)"
@@ -305,7 +306,7 @@ lambda_k1_wrong     = f"fabs(pKPi_m_k1_wrong - 2.28646)"
 lambda_k2_wrong     = f"fabs(pKPi_m_k2_wrong - 2.28646)"
 
 #selection on the comb. score (pNN reference: bdt_score5 < 0.1), e.g. " && (score5 < 0.1)" on the score trees
-score_cut = " && (score5<0.3)"
+score_cut = " && (score7<0.1)"
 
 #same base: sidebands + window
 train_region_rs = with_iso + f" && {loaded_region} " + score_cut
@@ -1287,11 +1288,12 @@ def plotHist(df_wrong,df_correct, var, bins, start,stop, flag = "", region = "sb
   ratio       = h_correct / np.where(h_weighted > 0, h_weighted, np.nan)
   ratio_error = ratio * np.sqrt(1 / np.where(h_correct > 0, h_correct, np.nan) + h_w2 / np.where(h_weighted > 0, h_weighted, np.nan)**2)
 
-  ax_ratio.errorbar(bin_centers, ratio, yerr=ratio_error, fmt='o', color='blue', label=f'chi2/ndf = {chi2:.0f}/{ndf}, shape {chi2_shape:.0f}/{ndf - 1}')
+  #ax_ratio.errorbar(bin_centers, ratio, yerr=ratio_error, fmt='o', color='blue', label=f'chi2/ndf = {chi2:.0f}/{ndf}, shape {chi2_shape:.0f}/{ndf - 1}')
+  ax_ratio.errorbar(bin_centers, ratio, yerr=ratio_error, fmt='o', color='black')
   ax_ratio.axhline(1, color='black', linestyle='--')
   ax_ratio.set_ylim(0.5, 1.5)
   ax_ratio.set_ylabel('Correct / weighted')
-  ax_ratio.legend(loc='upper left', fontsize=9)
+  #ax_ratio.legend(loc='upper left', fontsize=9)
 
   label = var
   # Labels and legend
@@ -1549,13 +1551,15 @@ plotCalib(df_wrong, df_correct, flag = "_pimu")
 plotWeights(df_wrong, flag = "_pimu")
 
 # closure in the near sidebands (35 < |dm| < 60 MeV)
-#plotHist(df_wrong ,df_correct, "score0", 30,0,  1          , flag = "_pimu", region = "")
-#plotHist(df_wrong ,df_correct, "score1", 30,0,  1          , flag = "_pimu", region = "")
-#plotHist(df_wrong ,df_correct, "score2", 30,0,  1          , flag = "_pimu", region = "")
-#plotHist(df_wrong ,df_correct, "score3", 30,0,  1          , flag = "_pimu", region = "")
-#plotHist(df_wrong ,df_correct, "score4", 30,0,  1          , flag = "_pimu", region = "")
-#plotHist(df_wrong ,df_correct, "score5", 30,0,  1          , flag = "_pimu", region = "")
-#plotHist(df_wrong ,df_correct, "score6", 30,0,  1          , flag = "_pimu", region = "")
+plotHist(df_wrong ,df_correct, "score0", 30,0,  1          , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "score1", 30,0,  1          , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "score2", 30,0,  1          , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "score3", 30,0,  1          , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "score4", 30,0,  1          , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "score5", 30,0,  1          , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "score6", 30,0,  1          , flag = "_pimu", region = "sb")
+plotHist(df_wrong ,df_correct, "score7", 30,0,  1          , flag = "_pimu", region = "sb")
+#plotHist(df_wrong ,df_correct, "score6", 30,0,  1          , flag = "_pimu", region = "sb")
 
 plotHist(df_wrong ,df_correct, "phiPi_deltaR", 20, 0 ,0.5  , flag = "_pimu", region = "sb")
 plotHist(df_wrong ,df_correct, "dsMu_deltaR", 20, 0 ,1     , flag = "_pimu", region = "sb")
@@ -1623,6 +1627,168 @@ plotHist(df_wrong ,df_correct, "photon_pt" , 30,0,  2.0          , flag = "_pimu
 plotHist(df_wrong ,df_correct, "dsPhoton_m", 30,2.0,  2.3        , flag = "_pimu", region = "sb")
 
 plotHist(df_wrong ,df_correct, "dxy_mu_sig_pv", 30, 0.0,  20        , flag = "_pimu", region = "sb")
+
+
+
+plotHist(df_wrong ,df_correct, "score0", 30,0,  1          , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "score1", 30,0,  1          , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "score2", 30,0,  1          , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "score3", 30,0,  1          , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "score4", 30,0,  1          , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "score5", 30,0,  1          , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "score6", 30,0,  1          , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "score7", 30,0,  1          , flag = "_pimu", region = "train")
+#plotHist(df_wrong ,df_correct, "score6", 30,0,  1          , flag = "_pimu", region = "train")
+
+plotHist(df_wrong ,df_correct, "phiPi_deltaR", 20, 0 ,0.5  , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "dsMu_deltaR", 20, 0 ,1     , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "kk_deltaR", 20, 0 ,0.3     , flag = "_pimu", region = "train")
+
+plotHist(df_wrong ,df_correct, "bs_pt_coll", 20, 0 ,30     , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "bs_pt_lhcb_alt", 20, 0 ,30 , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "bs_pt_reco_2", 20, 0 ,30   , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "bs_pt_reco_1", 20, 0 ,30   , flag = "_pimu", region = "train")
+
+#plotHist(df_wrong ,df_correct, "dsMu_m", 25,2, 5.366       , flag = "_pimu", region = "")
+plotHist(df_wrong ,df_correct, "dsMu_m", 25,2, 5.366       , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "dsMu_m", 25,5.366, 8.0       , flag = "_pimu", region = "train")
+#plotHist(df_wrong ,df_correct, "phiPi_m", 20, 1.91, 2.028  , flag = "_pimu", region = "")
+plotHist(df_wrong ,df_correct, "phiPi_m", 20, 1.8, 2.1  , flag = "_pimu", region = "train")
+
+plotHist(df_wrong ,df_correct, "q2_coll", 20, 0 ,12        , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "q2_lhcb_alt", 20, 0 ,12    , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "q2_reco_1", 20, 0 ,12      , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "q2_reco_2", 20, 0 ,12      , flag = "_pimu", region = "train")
+
+plotHist(df_wrong ,df_correct, "mu_pt", 30,  7, 15         , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "pi_pt", 20,  0, 6          , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "k1_pt", 20,  0, 6          , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "k2_pt", 20,  0, 6          , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "mu_eta", 25,  -2.4, 2.4    , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "pi_eta", 25,  -2.4, 2.4    , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "k1_eta", 25,  -2.4, 2.4    , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "k2_eta", 25,  -2.4, 2.4    , flag = "_pimu", region = "train")
+
+plotHist(df_wrong ,df_correct, "m2_miss_coll", 20, 0 ,6    , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "m2_miss_lhcb_alt", 20, 0 ,6    , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "m2_miss_reco_1", 20, 0 ,6    , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "m2_miss_reco_2", 20, 0 ,6    , flag = "_pimu", region = "train")
+
+plotHist(df_wrong ,df_correct, "pt_miss_coll"    , 20, 0 ,30    , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "pt_miss_lhcb_alt", 20, 0 ,30    , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "pt_miss_reco_1"  , 20, 0 ,30    , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "pt_miss_reco_2"  , 20, 0 ,30    , flag = "_pimu", region = "train")
+
+
+plotHist(df_wrong ,df_correct, "cosPiK1", 20, -1 ,1        , flag = "_pimu", region = "train")
+
+plotHist(df_wrong ,df_correct, "cosMuW_coll"    , 20, -1 ,1, flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "cosMuW_lhcb_alt", 20, -1 ,1, flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "cosMuW_reco_1"  , 20, -1 ,1, flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "cosMuW_reco_2"  , 20, -1 ,1, flag = "_pimu", region = "train")
+
+plotHist(df_wrong ,df_correct, "e_star_coll", 25,0, 3      , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "e_star_lhcb_alt", 25,0, 3  , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "e_star_reco_1", 25,0, 3    , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "e_star_reco_2", 25,0, 3    , flag = "_pimu", region = "train")
+
+plotHist(df_wrong ,df_correct, "sv_chi2", 25,0, 10         , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "tv_chi2", 25,0,  7         , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "fv_chi2", 25,0,  5         , flag = "_pimu", region = "train")
+
+plotHist(df_wrong ,df_correct, "lxy_ds_sig", 25,0,  10        , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "lxy_bs_sig", 25,0,  10        , flag = "_pimu", region = "train")
+
+plotHist(df_wrong ,df_correct, "signed_decay_ip3d_mu_ds_sv", 30,-0.5,  0.5        , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "rel_iso_03_pv", 30,0,  1.0        , flag = "_pimu", region = "train")
+
+plotHist(df_wrong ,df_correct, "photon_pt" , 30,0,  2.0          , flag = "_pimu", region = "train")
+plotHist(df_wrong ,df_correct, "dsPhoton_m", 30,2.0,  2.3        , flag = "_pimu", region = "train")
+
+plotHist(df_wrong ,df_correct, "dxy_mu_sig_pv", 30, 0.0,  20        , flag = "_pimu", region = "train")
+
+plotHist(df_wrong ,df_correct, "score0", 30,0,  1          , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "score1", 30,0,  1          , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "score2", 30,0,  1          , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "score3", 30,0,  1          , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "score4", 30,0,  1          , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "score5", 30,0,  1          , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "score6", 30,0,  1          , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "score7", 30,0,  1          , flag = "_pimu", region = "peak")
+#plotHist(df_wrong ,df_correct, "score6", 30,0,  1          , flag = "_pimu", region = "peak")
+
+plotHist(df_wrong ,df_correct, "phiPi_deltaR", 20, 0 ,0.5  , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "dsMu_deltaR", 20, 0 ,1     , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "kk_deltaR", 20, 0 ,0.3     , flag = "_pimu", region = "peak")
+
+plotHist(df_wrong ,df_correct, "bs_pt_coll", 20, 0 ,30     , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "bs_pt_lhcb_alt", 20, 0 ,30 , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "bs_pt_reco_2", 20, 0 ,30   , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "bs_pt_reco_1", 20, 0 ,30   , flag = "_pimu", region = "peak")
+
+#plotHist(df_wrong ,df_correct, "dsMu_m", 25,2, 5.366       , flag = "_pimu", region = "")
+plotHist(df_wrong ,df_correct, "dsMu_m", 25,2, 5.366       , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "dsMu_m", 25,5.366, 8.0       , flag = "_pimu", region = "peak")
+#plotHist(df_wrong ,df_correct, "phiPi_m", 20, 1.91, 2.028  , flag = "_pimu", region = "")
+plotHist(df_wrong ,df_correct, "phiPi_m", 20, 1.8, 2.1  , flag = "_pimu", region = "peak")
+
+plotHist(df_wrong ,df_correct, "q2_coll", 20, 0 ,12        , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "q2_lhcb_alt", 20, 0 ,12    , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "q2_reco_1", 20, 0 ,12      , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "q2_reco_2", 20, 0 ,12      , flag = "_pimu", region = "peak")
+
+plotHist(df_wrong ,df_correct, "mu_pt", 30,  7, 15         , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "pi_pt", 20,  0, 6          , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "k1_pt", 20,  0, 6          , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "k2_pt", 20,  0, 6          , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "mu_eta", 25,  -2.4, 2.4    , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "pi_eta", 25,  -2.4, 2.4    , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "k1_eta", 25,  -2.4, 2.4    , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "k2_eta", 25,  -2.4, 2.4    , flag = "_pimu", region = "peak")
+
+plotHist(df_wrong ,df_correct, "m2_miss_coll", 20, 0 ,6    , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "m2_miss_lhcb_alt", 20, 0 ,6    , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "m2_miss_reco_1", 20, 0 ,6    , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "m2_miss_reco_2", 20, 0 ,6    , flag = "_pimu", region = "peak")
+
+plotHist(df_wrong ,df_correct, "pt_miss_coll"    , 20, 0 ,30    , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "pt_miss_lhcb_alt", 20, 0 ,30    , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "pt_miss_reco_1"  , 20, 0 ,30    , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "pt_miss_reco_2"  , 20, 0 ,30    , flag = "_pimu", region = "peak")
+
+
+plotHist(df_wrong ,df_correct, "cosPiK1", 20, -1 ,1        , flag = "_pimu", region = "peak")
+
+plotHist(df_wrong ,df_correct, "cosMuW_coll"    , 20, -1 ,1, flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "cosMuW_lhcb_alt", 20, -1 ,1, flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "cosMuW_reco_1"  , 20, -1 ,1, flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "cosMuW_reco_2"  , 20, -1 ,1, flag = "_pimu", region = "peak")
+
+plotHist(df_wrong ,df_correct, "e_star_coll", 25,0, 3      , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "e_star_lhcb_alt", 25,0, 3  , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "e_star_reco_1", 25,0, 3    , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "e_star_reco_2", 25,0, 3    , flag = "_pimu", region = "peak")
+
+plotHist(df_wrong ,df_correct, "sv_chi2", 25,0, 10         , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "tv_chi2", 25,0,  7         , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "fv_chi2", 25,0,  5         , flag = "_pimu", region = "peak")
+
+plotHist(df_wrong ,df_correct, "lxy_ds_sig", 25,0,  10        , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "lxy_bs_sig", 25,0,  10        , flag = "_pimu", region = "peak")
+
+plotHist(df_wrong ,df_correct, "signed_decay_ip3d_mu_ds_sv", 30,-0.5,  0.5        , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "rel_iso_03_pv", 30,0,  1.0        , flag = "_pimu", region = "peak")
+
+plotHist(df_wrong ,df_correct, "photon_pt" , 30,0,  2.0          , flag = "_pimu", region = "peak")
+plotHist(df_wrong ,df_correct, "dsPhoton_m", 30,2.0,  2.3        , flag = "_pimu", region = "peak")
+
+plotHist(df_wrong ,df_correct, "dxy_mu_sig_pv", 30, 0.0,  20        , flag = "_pimu", region = "peak")
+
+
+
+
+
+
 
 
 # chi2 table of the closure plots
