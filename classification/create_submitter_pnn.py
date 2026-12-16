@@ -16,7 +16,6 @@ now       = datetime.now()
 dt_string = now.strftime("%d_%m_%Y_%H_%M_%S")
 
 
-#pnn_model = "10_12_2026_12_08_05"
 dt_string = pnn_model #use the same name as the model!
 
 
@@ -27,7 +26,7 @@ dt_string = pnn_model #use the same name as the model!
 
 #default
 queue = 'short' 
-time = 15 
+time = 45 
 
 filesPerJob = 1
 
@@ -58,7 +57,6 @@ def filesFromTxt(txtFile):
 
 #loop over all bph parts
 inputfiles = []
-nn_model="2026_12_09_17_13_44"
 
 if args.part:
   files_data = f"data_bph{args.part}WS_{nn_model}"
