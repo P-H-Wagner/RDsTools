@@ -147,8 +147,8 @@ features = [
 
 "e_gamma",
 
-"photon_pt",
-"gamma_dm",
+#"photon_pt",
+#"gamma_dm",
 #"dsPhotonMu_m",
 
 "bs_mass_corr",
@@ -159,14 +159,14 @@ features = [
 "ds_mu_perp",
 #"ds_mu_perp_photon"
 
-'ds_rf_cos_pi'       , 
-'ds_rf_psi'          , 
-'ds_rf_cos_k'        , 
-'ptfrac_pi'          , 
-'ptfrac_kss'         , 
-'efrac_kss_kk'       , 
-'m_kos_pi'           , 
-'m_kos_kss2pi'       , 
+#'ds_rf_cos_pi'       , 
+#'ds_rf_psi'          , 
+#'ds_rf_cos_k'        , 
+#'ptfrac_pi'          , 
+#'ptfrac_kss'         , 
+#'efrac_kss_kk'       , 
+#'m_kos_pi'           , 
+#'m_kos_kss2pi'       , 
 
 ]
 
@@ -361,22 +361,24 @@ wrong_sign   = "&& ((mu_charge*pi_charge > 0) && (k1_charge*k2_charge < 0))" # o
 correct_sign = "&& ((k1_charge*k2_charge < 0) && (mu_charge*pi_charge < 0))"
 
 # NEW: remove D+ window from training!
-d_plus_window = 0.06
-lambda_window = 0.06
+d_plus_min = 1.869 - 0.05 #require 50Mev lower --> otherwise veto (one sided)
+lambda_window = 0.025
+lambda_window_double = 0.02
  
 k1_pi_charge = f"(k1_charge * pi_charge)"
 k2_pi_charge = f"(k2_charge * pi_charge)"
 
-d_plus_k1_wrong     = f"fabs(kPiPi_m_k1_wrong - 1.869)"
-d_plus_k2_wrong     = f"fabs(kPiPi_m_k2_wrong - 1.869)"
 lambda_k1_wrong     = f"fabs(pKPi_m_k1_wrong - 2.28646)"
 lambda_k2_wrong     = f"fabs(pKPi_m_k2_wrong - 2.28646)"
 
-correct_sign += f"&& (({k2_pi_charge} > 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_pi_charge} > 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
-wrong_sign   += f"&& (({k2_pi_charge} > 0) * ({d_plus_k2_wrong} > {d_plus_window}) + ({k1_pi_charge} > 0) * ({d_plus_k1_wrong} > {d_plus_window})) "
+correct_sign += f"&& (({k2_pi_charge} > 0) * ({kPiPi_m_k2_wrong} < {d_plus_min}) + ({k1_pi_charge} > 0) * ({kPiPi_m_k1_wrong} < {d_plus_min})) "
+correct_sign += f"&& (({k2_pi_charge} > 0) * ({kPiPi_m_k2_wrong} < {d_plus_min}) + ({k1_pi_charge} > 0) * ({kPiPi_m_k1_wrong} < {d_plus_min})) "
 
 correct_sign += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) "
 wrong_sign   += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) "
+
+correct_sign += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window_double}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window_double})) "
+wrong_sign   += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window_double}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window_double})) "
 
 
 #high mass
@@ -390,6 +392,9 @@ trigger_data = ""
 
 # Lets collect everything which is not signal and not combinatorial into hb (for now)
 hbSelec = " && (gen_sig != 0) && (gen_sig != 1) && (gen_sig != 10) && (gen_sig != 11) && (gen_match_success == 1) && (gen_same_mother == 1)"
+hbSelec_fd_327 = " && (gen_sig == 327) && (gen_match_success == 1) && (gen_same_mother == 1)"
+hbSelec_fd_337 = " && (gen_sig == 337) && (gen_match_success == 1) && (gen_same_mother == 1)"
+hbSelec_rest = " && (gen_sig > 11) && (gen_sig != 327) && (gen_sig != 337) && (gen_match_success == 1) && (gen_same_mother == 1)"
 
 #Sign flip selection for data
 
@@ -398,7 +403,7 @@ start_time = time.time()
 ###########################
 # define classes          #
 ###########################
-classes = 6
+classes = 8
 
 #class selections
 sel = {}
@@ -414,8 +419,10 @@ sel[0] = base + trigger_mc   + "&& (gen_sig == 1)"  + lowMass + correct_sign
 sel[1] = base + trigger_mc   + "&& (gen_sig == 11)" + lowMass + correct_sign 
 sel[2] = base + trigger_mc   + "&& (gen_sig == 0)"  + lowMass + correct_sign 
 sel[3] = base + trigger_mc   + "&& (gen_sig == 10)" + lowMass + correct_sign 
-sel[4] = base + trigger_mc   + hbSelec              + lowMass + correct_sign 
-sel[5] = base + trigger_data                        + lowMass + wrong_sign 
+sel[4] = base + trigger_mc   + hbSelec_fd_327       + lowMass + correct_sign 
+sel[5] = base + trigger_mc   + hbSelec_fd_337       + lowMass + correct_sign 
+sel[6] = base + trigger_mc   + hbSelec_rest         + lowMass + correct_sign 
+sel[7] = base + trigger_data                        + lowMass + wrong_sign 
 
 
 ###########################
@@ -466,10 +473,18 @@ dfs[4]    = getDf(hb_path  , branches = features + ["event", "trigger_sf", "w_pu
 #dfs[4]    = getDf(hb_path  , branches = features + ["event"]               , selection = sel[4], debug = debug)
 dfs[4]["is_signal"] = 4
 
-dfs[5]    = getDf(data_path, branches = features + ["event"] + more_vars, selection = sel[5], debug = debug)
+dfs[5]    = getDf(hb_path  , branches = features + ["event", "trigger_sf", "w_pu"] + more_vars + ["gen_sig", "gen_match_success", "gen_same_mother"]             , selection = sel[5], debug = debug)
+#dfs[4]    = getDf(hb_path  , branches = features + ["event"]               , selection = sel[4], debug = debug)
 dfs[5]["is_signal"] = 5
 
-for i in range(6):
+dfs[6]    = getDf(hb_path  , branches = features + ["event", "trigger_sf", "w_pu"] + more_vars + ["gen_sig", "gen_match_success", "gen_same_mother"]             , selection = sel[6], debug = debug)
+#dfs[4]    = getDf(hb_path  , branches = features + ["event"]               , selection = sel[4], debug = debug)
+dfs[6]["is_signal"] = 6
+
+dfs[7]    = getDf(data_path, branches = features + ["event"] + more_vars, selection = sel[7], debug = debug)
+dfs[7]["is_signal"] = 7
+
+for i in range(8):
   print(f"=====> We have {len(dfs[i])} events for training in class {i}")
 
 
@@ -480,7 +495,8 @@ for i in range(6):
 #collect the effectvie populations of all classes
 eff_pop = {}
 
-names = {0:"dstau", 1:"dsstartau", 2:"dsmu", 3:"dsstarmu", 4:"hb", 5:"comb"}
+#names = {0:"dstau", 1:"dsstartau", 2:"dsmu", 3:"dsstarmu", 4:"hb", 5:"comb"}
+names = {0:"dstau", 1:"dsstartau", 2:"dsmu", 3:"dsstarmu", 4:"hb_327", 5:"hb_337", 6:"hb_rest", 7:"comb"}
 
 #the efffective population of signal class i is just the sum of hammer weights
 for i in range(4): 
@@ -492,8 +508,12 @@ for i in range(4):
 eff_pop[4] = (dfs[4]["trigger_sf"] * dfs[4]["w_pu"]).sum() 
 #eff_pop[4] = len(dfs[4]) 
 
+eff_pop[5] = (dfs[5]["trigger_sf"] * dfs[5]["w_pu"]).sum() 
+eff_pop[6] = (dfs[6]["trigger_sf"] * dfs[6]["w_pu"]).sum() 
+
+
 #the efffective population of data class is just the bdt signflip weight
-eff_pop[5] = len(dfs[5]) 
+eff_pop[7] = len(dfs[7]) 
 
 total_pop = sum(eff_pop.values())
 
@@ -510,7 +530,9 @@ for i in range(4):
 
 dfs[4]["total_w"]   = (total_pop / eff_pop[4]) * dfs[4]["trigger_sf"]  * dfs[4]["w_pu"] 
 #dfs[4]["total_w"]   = (total_pop / eff_pop[4]) 
-dfs[5]["total_w"]   = (total_pop / eff_pop[5])
+dfs[5]["total_w"]   = (total_pop / eff_pop[5]) * dfs[5]["trigger_sf"]  * dfs[5]["w_pu"] 
+dfs[6]["total_w"]   = (total_pop / eff_pop[6]) * dfs[6]["trigger_sf"]  * dfs[6]["w_pu"] 
+dfs[7]["total_w"]   = (total_pop / eff_pop[7])
  
 
 end_time = time.time()
