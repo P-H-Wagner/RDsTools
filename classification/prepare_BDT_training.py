@@ -368,17 +368,21 @@ lambda_window_double = 0.02
 k1_pi_charge = f"(k1_charge * pi_charge)"
 k2_pi_charge = f"(k2_charge * pi_charge)"
 
-lambda_k1_wrong     = f"fabs(pKPi_m_k1_wrong - 2.28646)"
-lambda_k2_wrong     = f"fabs(pKPi_m_k2_wrong - 2.28646)"
+lambda_k1_wrong        = f"fabs(pKPi_m_k1_wrong - 2.28646)"
+lambda_k2_wrong        = f"fabs(pKPi_m_k2_wrong - 2.28646)"
 
-correct_sign += f"&& (({k2_pi_charge} > 0) * ({kPiPi_m_k2_wrong} < {d_plus_min}) + ({k1_pi_charge} > 0) * ({kPiPi_m_k1_wrong} < {d_plus_min})) "
-correct_sign += f"&& (({k2_pi_charge} > 0) * ({kPiPi_m_k2_wrong} < {d_plus_min}) + ({k1_pi_charge} > 0) * ({kPiPi_m_k1_wrong} < {d_plus_min})) "
+lambda_k1_double_wrong = f"fabs(pKPi_m_k1_double_wrong - 2.28646)"
+lambda_k2_double_wrong = f"fabs(pKPi_m_k2_double_wrong - 2.28646)"
+
+
+correct_sign += f"&& (({k2_pi_charge} > 0) * (kPiPi_m_k2_wrong < {d_plus_min}) + ({k1_pi_charge} > 0) * (kPiPi_m_k1_wrong < {d_plus_min})) "
+wrong_sign   += f"&& (({k2_pi_charge} > 0) * (kPiPi_m_k2_wrong < {d_plus_min}) + ({k1_pi_charge} > 0) * (kPiPi_m_k1_wrong < {d_plus_min})) "
 
 correct_sign += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) "
 wrong_sign   += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window})) "
 
-correct_sign += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window_double}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window_double})) "
-wrong_sign   += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_wrong} > {lambda_window_double}) + ({k1_pi_charge} > 0) * ({lambda_k1_wrong} > {lambda_window_double})) "
+correct_sign += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_double_wrong} > {lambda_window_double}) + ({k1_pi_charge} > 0) * ({lambda_k1_double_wrong} > {lambda_window_double})) "
+wrong_sign   += f"&& (({k2_pi_charge} > 0) * ({lambda_k2_double_wrong} > {lambda_window_double}) + ({k1_pi_charge} > 0) * ({lambda_k1_double_wrong} > {lambda_window_double})) "
 
 
 #high mass
