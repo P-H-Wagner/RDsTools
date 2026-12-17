@@ -469,15 +469,15 @@ for i in range(4):
   #dfs[i]  = getDf(sig_path , branches = features + ["event", "central_w"]  , selection = sel[i], debug = debug)
   dfs[i]["is_signal"] = i
 
-dfs[4]    = getDf(hb_path  , branches = features + ["event", "trigger_sf", "w_pu"] + more_vars + ["gen_sig", "gen_match_success", "gen_same_mother"]             , selection = sel[4], debug = debug)
+dfs[4]    = getDf(hb_path  , branches = features + ["event", "trigger_sf", "w_pu", "hb_weight"] + more_vars + ["gen_sig", "gen_match_success", "gen_same_mother"]             , selection = sel[4], debug = debug)
 #dfs[4]    = getDf(hb_path  , branches = features + ["event"]               , selection = sel[4], debug = debug)
 dfs[4]["is_signal"] = 4
 
-dfs[5]    = getDf(hb_path  , branches = features + ["event", "trigger_sf", "w_pu"] + more_vars + ["gen_sig", "gen_match_success", "gen_same_mother"]             , selection = sel[5], debug = debug)
+dfs[5]    = getDf(hb_path  , branches = features + ["event", "trigger_sf", "w_pu", "hb_weight"] + more_vars + ["gen_sig", "gen_match_success", "gen_same_mother"]             , selection = sel[5], debug = debug)
 #dfs[4]    = getDf(hb_path  , branches = features + ["event"]               , selection = sel[4], debug = debug)
 dfs[5]["is_signal"] = 5
 
-dfs[6]    = getDf(hb_path  , branches = features + ["event", "trigger_sf", "w_pu"] + more_vars + ["gen_sig", "gen_match_success", "gen_same_mother"]             , selection = sel[6], debug = debug)
+dfs[6]    = getDf(hb_path  , branches = features + ["event", "trigger_sf", "w_pu", "hb_weight"] + more_vars + ["gen_sig", "gen_match_success", "gen_same_mother"]             , selection = sel[6], debug = debug)
 #dfs[4]    = getDf(hb_path  , branches = features + ["event"]               , selection = sel[4], debug = debug)
 dfs[6]["is_signal"] = 6
 
@@ -505,11 +505,11 @@ for i in range(4):
   eff_pop[i] = (dfs[i]["central_w"] / averages[f"central_w_{names[i]}"] * dfs[i]["trigger_sf"] * dfs[i]["w_pu"]).sum()
 
 #the efffective population of hb class is just the population (no weight)
-eff_pop[4] = (dfs[4]["trigger_sf"] * dfs[4]["w_pu"]).sum() 
+eff_pop[4] = (dfs[4]["trigger_sf"] * dfs[4]["w_pu"]).sum() * dfs[4]["hb_weight"]).sum() 
 #eff_pop[4] = len(dfs[4]) 
 
-eff_pop[5] = (dfs[5]["trigger_sf"] * dfs[5]["w_pu"]).sum() 
-eff_pop[6] = (dfs[6]["trigger_sf"] * dfs[6]["w_pu"]).sum() 
+eff_pop[5] = (dfs[5]["trigger_sf"] * dfs[5]["w_pu"]).sum() * dfs[5]["hb_weight"]).sum() 
+eff_pop[6] = (dfs[6]["trigger_sf"] * dfs[6]["w_pu"]).sum() * dfs[6]["hb_weight"]).sum() 
 
 
 #the efffective population of data class is just the bdt signflip weight
@@ -528,10 +528,10 @@ for i in range(4):
   dfs[i]["total_w"] = (total_pop / eff_pop[i]) * dfs[i]["central_w"] / averages[f"central_w_{names[i]}"] * dfs[i]["trigger_sf"] * dfs[i]["w_pu"] 
   #dfs[i]["total_w"] = (total_pop / eff_pop[i]) * dfs[i]["central_w"] / averages[f"central_w_{names[i]}"] 
 
-dfs[4]["total_w"]   = (total_pop / eff_pop[4]) * dfs[4]["trigger_sf"]  * dfs[4]["w_pu"] 
-#dfs[4]["total_w"]   = (total_pop / eff_pop[4]) 
-dfs[5]["total_w"]   = (total_pop / eff_pop[5]) * dfs[5]["trigger_sf"]  * dfs[5]["w_pu"] 
-dfs[6]["total_w"]   = (total_pop / eff_pop[6]) * dfs[6]["trigger_sf"]  * dfs[6]["w_pu"] 
+dfs[4]["total_w"]   = (total_pop / eff_pop[4]) * dfs[4]["trigger_sf"]  * dfs[4]["w_pu"] * dfs[4]["hb_weight"] 
+dfs[5]["total_w"]   = (total_pop / eff_pop[5]) * dfs[5]["trigger_sf"]  * dfs[5]["w_pu"] * dfs[5]["hb_weight"] 
+dfs[6]["total_w"]   = (total_pop / eff_pop[6]) * dfs[6]["trigger_sf"]  * dfs[6]["w_pu"] * dfs[6]["hb_weight"] 
+
 dfs[7]["total_w"]   = (total_pop / eff_pop[7])
  
 
