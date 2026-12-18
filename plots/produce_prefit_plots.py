@@ -430,8 +430,8 @@ def stackedPlot(histos2, var, scale_hb, scale_pimu = None, scale_rest = None, lo
   #if ((int(region[2:]) >= 5) and (int(region[2:]) < 9)) or ((int(region[2:]) >= 14) and (int(region[2:]) < 18)): 
   #if ((int(region[2:]) == 2) or (int(region[2:]) == 3)): 
   #  dataBlind = True 
-  color["DsTau"] = color["DsMu"]
-  color["DsStarTau"] = color["DsStarMu"]
+  #color["DsTau"] = color["DsMu"]
+  #color["DsStarTau"] = color["DsStarMu"]
 
   # if we are anyway using the blinded histos (with a blind scale, no need do hide data)
   if (blind == True): dataBlind = False
@@ -2582,7 +2582,6 @@ for i in range(num_bins+1):
     histosScaled_shapes     = shapesPlot(histos_reshuffled[var],        var, scale_hb,   scale_pimu = scale_pimu,       scale_rest = scale_rest,        region = f"ch{i}", blind = False )
     #histosScaled_comb       = combSys   (histos_reshuffled[var],        var, scale_hb,   scale_pimu = scale_pimu,       scale_rest = scale_rest,        region = f"ch{i}", blind = False )
 
-    pdb.set_trace()
     if writeThisBin:   
 
       print("====> Writing shapes and datacards")

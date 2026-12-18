@@ -7,7 +7,6 @@ import yaml
 from datetime import datetime
 import matplotlib.pyplot as plt
 import pdb
-ROOT.ROOT.EnableImplicitMT() 
 
 sys.path.append(os.path.abspath("/work/pahwagne/RDsTools/comb"))
 sys.path.append(os.path.abspath("/work/pahwagne/RDsTools/help"))
@@ -21,7 +20,8 @@ from blinding import *
 import numpy as np
 from cms_style import CMS_lumi
 
-ROOT.ROOT.EnableImplicitMT(8)
+nthreads = int(os.environ.get("SLURM_CPUS_PER_TASK", 8))
+ROOT.ROOT.EnableImplicitMT(nthreads)
 
 def boolean_string(s):
     if s not in {"false", "true"}:
@@ -574,6 +574,11 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
   if mc:
     total_w_str += " * (dalitz_w)"
 
+  if mc and "hb" in mc:
+    total_w_str += " * (hb_weight)"
+
+
+
 
   print(f" ====> Total applied weight is: {total_w_str}" )
   print(f" ====> ff_sys: "        , ff_sys   )
@@ -692,7 +697,7 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
       #model = special_models_score2[var + f"_bin{region}" ]
       #model = special_models_cmsweek[var + f"_bin{region}" ]
 
-      model = special_models_class[var + f"_bin{region}" ]
+      #model = special_models_class[var + f"_bin{region}" ]
       print(var + f"_bin{region}")
       print(model)
       
@@ -808,12 +813,17 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
           var_up_av   = averages[s_up   + "_" + mc]
           var_down_av = averages[s_down + "_" + mc]
 
-          total_w_s_up   = s_up
-          total_w_s_down = s_down
+          total_w_s_up   = f"{s_up}   / {var_up_av}"
+          total_w_s_down = f"{s_down} / {var_down_av}"
 
           if mc:
             total_w_s_up   += " * trigger_sf * dalitz_w "
             total_w_s_down += " * trigger_sf * dalitz_w "
+
+          if mc and "hb" in mc:
+            total_w_s_up   += " * (hb_weight)"
+            total_w_s_down += " * (hb_weight)"
+
 
 
           ########################################
@@ -842,12 +852,12 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
           histos[var + "_" + s + "Up"]    = rdf_filt\
                                      .Define(f"total_w_{s_up}", total_w_s_up)\
                                      .Histo1D(model[0], tofill, f"total_w_{s_up}")
-          histos[var + "_" + s + "Up"]    .Scale(1.0 / var_up_av)
+          #histos[var + "_" + s + "Up"]    .Scale(1.0 / var_up_av)
 
           histos[var + "_" + s + "Down"]  = rdf_filt\
                                      .Define(f"total_w_{s_down}", total_w_s_down)\
                                      .Histo1D(model[0], tofill, f"total_w_{s_down}" )
-          histos[var + "_" + s + "Down" ] .Scale(1.0 / var_down_av)
+          #histos[var + "_" + s + "Down" ] .Scale(1.0 / var_down_av)
 
 
       if lt_sys:
@@ -858,6 +868,11 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
           if mc:
             total_w_bs_tau_up   += " * trigger_sf * dalitz_w "
             total_w_bs_tau_down += " * trigger_sf * dalitz_w "
+
+          if mc and "hb" in mc:
+            total_w_bs_tau_up   += " * (hb_weight)"
+            total_w_bs_tau_down += " * (hb_weight)"
+
 
 
           if ff_central:
@@ -894,6 +909,11 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
             total_w_bs_kin_up   += " * trigger_sf * dalitz_w "
             total_w_bs_kin_down += " * trigger_sf * dalitz_w "
 
+          if mc and "hb" in mc:
+            total_w_bs_kin_up   += " * (hb_weight)"
+            total_w_bs_kin_down += " * (hb_weight)"
+
+
 
           if ff_central:
             total_w_bs_kin_up   += f" * central_w  / {central_av}"
@@ -929,6 +949,11 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
           if mc:
             total_w_pu_up   += " * trigger_sf * dalitz_w"
             total_w_pu_down += " * trigger_sf * dalitz_w"
+
+          if mc and "hb" in mc:
+            total_w_pu_up   += " * (hb_weight)"
+            total_w_pu_down += " * (hb_weight)"
+
 
 
           if ff_central: 
