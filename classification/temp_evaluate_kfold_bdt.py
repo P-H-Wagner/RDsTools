@@ -89,7 +89,7 @@ for n in range(nfolds):
   X_df = xgb.DMatrix(X_df)
   y_pred = model[n].predict(X_df)
 
-  classes = 6
+  classes = 8
   for i in range(classes):
     df_slice[f"score{i}"] = y_pred[:,i]
     df_slice["class"    ] = np.argmax(y_pred, axis = 1)
