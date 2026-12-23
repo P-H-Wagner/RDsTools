@@ -17,7 +17,7 @@ sys.path.append(os.path.abspath("/work/pahwagne/RDsTools/help"))
 from sidebands import getSigma, getABCS
 from signflip  import getSignflipRatio, getSignflipRatioTest, fitAnotherVar, getExp
 from helper import * 
-from histModels import models, modelsSR, pastNN_models, pastNN_2Dmodels, special_models_score2, special_models_bdt 
+from histModels import models, modelsSR, pastNN_models, pastNN_2Dmodels 
 from blinding import *
 import numpy as np
 
@@ -52,6 +52,7 @@ parser.add_argument("--parts",        required = False,   help = "specify which 
 parser.add_argument("--model",                            help = "overwrite model in helper file")
 parser.add_argument("--tilt",                             help = "define tilt of combinatorial bgk")
 parser.add_argument("--findcut",      required = False,   help = "dt string") 
+parser.add_argument("--comb_ens",    default = "false",   help = "Specify 'true' or 'false' to save the pNN ensemble templates (combEns)")
 args = parser.parse_args()
 
 if args.nn not in  ["before", "past"]:
@@ -98,6 +99,10 @@ if args.bdt2 not in ["true", "false"]:
   raise ValueError ("Error: Not a valid key for --bdt2 , please use 'true' or 'false' (all lowercase!)")
 else: bdt2 = (args.bdt2 == "true")
 
+if args.comb_ens not in ["true", "false"]:
+  raise ValueError ("Error: Not a valid key for --comb_ens, please use 'true' or 'false' (all lowercase!)")
+else: comb_ens = (args.comb_ens == "true")
+
 if args.sel not in baselines.keys() :
   print("Error: Not a valid key for --sel, please use one defined in helper.py")
   sel = " "
@@ -115,7 +120,7 @@ else:
 
 if args.model:
   print(f"====> Overwriting nn model, using: {args.model} instead")
-  nn_model = args.model
+  nn_model2 = args.model
 
 d_plus_min = 1.869 - 0.05 #require 50Mev lower --> otherwise veto (one sided)
 lambda_window = 0.025
@@ -133,13 +138,13 @@ lambda_k2_double_wrong = f"fabs(pKPi_m_k2_double_wrong - 2.28646)"
 
 #optional arguments
 if args.cut and not pastNN : score_cut = f" " #&& (kk_m > 1.015) && (kk_m < 1.025)"  
-elif args.cut and pastNN   : score_cut = f" && (score7 < {args.cut}) " 
+elif args.cut and pastNN   : score_cut = f" && (score7 < {args.cut}) && (bdt2_score7 < 0.4) && (bdt2_score2 < 0.5) && (bdt2_score3 > 0.35 ) && (phiPi_m > 1.92)    && (phiPi_m < 2.02)" 
 #elif args.cut and pastNN : score_cut = f" && (bs_pt_lhcb_alt > 8) && (abs(cosPiK1) > 0.9) && (cosMuW_lhcb_alt < -0.2) && (bs_pt_lhcb_alt > 20) && (bs_mass_corr < 7) "  
 else                       : score_cut = ""
 
 #score_cut += f"&& (phiPi_m > 1.91) && (phiPi_m < 2.025)"
-score_cut += f"&& (((phiPi_m > 1.74835) && (phiPi_m < 1.83035)) || ((phiPi_m > 1.90835) && (phiPi_m < 2.15335))) "
-score_cut += f"&& (class==2) "
+#score_cut += f"&& (((phiPi_m > 1.74835) && (phiPi_m < 1.83035)) || ((phiPi_m > 1.90835) && (phiPi_m < 2.15335))) "
+score_cut += f"&& (((phiPi_m > 1.8) && (phiPi_m < 1.83035)) || ((phiPi_m > 1.90835) && (phiPi_m < 2.15335))) "
 
 
 if args.debug: debug = 1000000
@@ -213,8 +218,8 @@ baseline = baselines[sel]
 
 # Summary of settings
 with open( toSave_plots + f"/info.txt", "a") as f:
-  f.write(f"====> Running  {args.nn} neural network and bdt: {bdt} and bdt2: {bdt2} with hammer on: {hammer_central} and sys {hammer_sys} with bs lt: {bs_tau_central} and bs lt sys: {bs_tau_sys} on baseline {sel} on nn {nn_model}\n and cut {score_cut}")
-  print  (f"====> Running  {args.nn} neural network and bdt: {bdt} and bdt2: {bdt2} with hammer on: {hammer_central} and sys {hammer_sys} with bs lt: {bs_tau_central} and bs lt sys: {bs_tau_sys} on baseline {sel} on nn {nn_model}\n and cut {score_cut}")
+  f.write(f"====> Running  {args.nn} neural network and bdt: {bdt} and bdt2: {bdt2} with hammer on: {hammer_central} and sys {hammer_sys} with bs lt: {bs_tau_central} and bs lt sys: {bs_tau_sys} on baseline {sel} on nn {nn_model2}\n and cut {score_cut}")
+  print  (f"====> Running  {args.nn} neural network and bdt: {bdt} and bdt2: {bdt2} with hammer on: {hammer_central} and sys {hammer_sys} with bs lt: {bs_tau_central} and bs lt sys: {bs_tau_sys} on baseline {sel} on nn {nn_model2}\n and cut {score_cut}")
 
 
 #############
@@ -280,9 +285,9 @@ mass_sb       = "    ((phiPi_m <  1.92) || (phiPi_m >  2.02))"
 mass_sb_left  = "    (phiPi_m > 1.91) && (phiPi_m <  1.92)" 
 mass_sb_right = "    (phiPi_m >  2.02) && (phiPi_m < 2.025)" 
 mass_center = " && ((phiPi_m >= 1.92) && (phiPi_m <= 2.02))"
-mass_full   = " (phiPi_m > 0) " #just need smth to avoid parsing errors of && && later
+mass_full   = " (phiPi_m > 1.74835) && (phiPi_m < 2.15335) " 
 
-#
+##
 ################################################
 ### BINNING IN AN
 #################################################
@@ -295,10 +300,10 @@ mass_full   = " (phiPi_m > 0) " #just need smth to avoid parsing errors of && &&
 #binning_str.append( mass_sb_right                                                                                                    ); fitted_vars[2]  = "phiPi_m";
 #
 ## comb control region
-#binning_str.append( "(class==2)" + mass_center ); fitted_vars[3]   ="score2";
-#binning_str.append( "(class==3)" + mass_center ); fitted_vars[4]   ="score3";
-#binning_str.append( "(class==4)" + mass_center ); fitted_vars[5]   ="score4";
-##binning_str.append( "(class==5)" + mass_center ); fitted_vars[5]   ="q2_coll";
+#binning_str.append( "(bdt2_class==2)" + mass_center ); fitted_vars[3]   ="bdt2_score2";
+#binning_str.append( "(bdt2_class==3)" + mass_center ); fitted_vars[4]   ="bdt2_score3";
+#binning_str.append( "((bdt2_class==4)||(bdt2_class==5)||(bdt2_class==6))" + mass_center ); fitted_vars[5]   ="bdt2_score4";
+##binning_str.append( "(bdt2_class==5)" + mass_center ); fitted_vars[5]   ="q2_coll";
 #
 ##mass regions 
 #m1 = " &&   (phiPi_m > 1.955) && (phiPi_m < 1.98)"
@@ -308,41 +313,41 @@ mass_full   = " (phiPi_m > 0) " #just need smth to avoid parsing errors of && &&
 #m3_right = " && ((phiPi_m > 2.0)  && (phiPi_m < 2.02)) "
 #
 ##tau
-#binning_str.append( "(class==0)" + m1 + "&& (q2_coll >= 0)   && (q2_coll < 8)  " + mass_center ); fitted_vars[6]   ="score0";
-#binning_str.append( "(class==0)" + m1 + "&& (q2_coll >= 8)   && (q2_coll < 10) " + mass_center ); fitted_vars[7]   ="score0";
-#binning_str.append( "(class==0)" + m1 + "&& (q2_coll >= 10)  && (q2_coll < 12) " + mass_center ); fitted_vars[8]   ="score0";
+#binning_str.append( "(bdt2_class==0)" + m1 + "&& (q2_coll >= 0)   && (q2_coll < 8)  " + mass_center ); fitted_vars[6]   ="bdt2_score0";
+#binning_str.append( "(bdt2_class==0)" + m1 + "&& (q2_coll >= 8)   && (q2_coll < 10) " + mass_center ); fitted_vars[7]   ="bdt2_score0";
+#binning_str.append( "(bdt2_class==0)" + m1 + "&& (q2_coll >= 10)  && (q2_coll < 12) " + mass_center ); fitted_vars[8]   ="bdt2_score0";
 #
-#binning_str.append( "(class==0)" + m2 + "&& (q2_coll >= 0)   && (q2_coll < 8) " + mass_center ); fitted_vars[9]    ="score0";
-#binning_str.append( "(class==0)" + m2 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[10]    ="score0";
-##binning_str.append( "(class==0)" + m2 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[10]   ="score0";
+#binning_str.append( "(bdt2_class==0)" + m2 + "&& (q2_coll >= 0)   && (q2_coll < 8) " + mass_center ); fitted_vars[9]    ="bdt2_score0";
+#binning_str.append( "(bdt2_class==0)" + m2 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[10]    ="bdt2_score0";
+##binning_str.append( "(bdt2_class==0)" + m2 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[10]   ="bdt2_score0";
 #
-##binning_str.append( "(class==0)" + m3 + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[11]   ="score0";
-#binning_str.append( "(class==0)" + m3_left  + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[11]   ="score0";
-##binning_str.append( "(class==0)" + m3_right + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[12]   ="score0";
-##binning_str.append( "(class==0)" + m3 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[12]   ="score0";
-##binning_str.append( "(class==0)" + m3 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[13]   ="score0";
+##binning_str.append( "(bdt2_class==0)" + m3 + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[11]   ="bdt2_score0";
+#binning_str.append( "(bdt2_class==0)" + m3_left  + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[11]   ="bdt2_score0";
+##binning_str.append( "(bdt2_class==0)" + m3_right + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[12]   ="bdt2_score0";
+##binning_str.append( "(bdt2_class==0)" + m3 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[12]   ="bdt2_score0";
+##binning_str.append( "(bdt2_class==0)" + m3 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[13]   ="bdt2_score0";
 #
 #
 ##tau star
-#binning_str.append( "(class==1)" + m1 + "&& (q2_coll >= 0)   && (q2_coll < 8) " + mass_center ); fitted_vars[12]   = "score1";
-#binning_str.append( "(class==1)" + m1 + "&& (q2_coll >= 8)   && (q2_coll < 10)" + mass_center ); fitted_vars[13]   = "score1" ;# "score1";
-#binning_str.append( "(class==1)" + m1 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[14]   = "score1" ;# "score1";
+#binning_str.append( "(bdt2_class==1)" + m1 + "&& (q2_coll >= 0)   && (q2_coll < 8) " + mass_center ); fitted_vars[12]   = "bdt2_score1";
+#binning_str.append( "(bdt2_class==1)" + m1 + "&& (q2_coll >= 8)   && (q2_coll < 10)" + mass_center ); fitted_vars[13]   = "bdt2_score1" ;# "bdt2_score1";
+#binning_str.append( "(bdt2_class==1)" + m1 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[14]   = "bdt2_score1" ;# "bdt2_score1";
 #
-#binning_str.append( "(class==1)" + m2 + "&& (q2_coll >= 0)   && (q2_coll < 8) " + mass_center ); fitted_vars[15]   = "score1" ;# "score1";
-#binning_str.append( "(class==1)" + m2 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[16]   = "score1" ;# "score1";
-##binning_str.append( "(class==1)" + m2 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[19]   = "score1" ;# "score1";
+#binning_str.append( "(bdt2_class==1)" + m2 + "&& (q2_coll >= 0)   && (q2_coll < 8) " + mass_center ); fitted_vars[15]   = "bdt2_score1" ;# "bdt2_score1";
+#binning_str.append( "(bdt2_class==1)" + m2 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[16]   = "bdt2_score1" ;# "bdt2_score1";
+##binning_str.append( "(bdt2_class==1)" + m2 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[19]   = "bdt2_score1" ;# "bdt2_score1";
 #
-##binning_str.append( "(class==1)" + m3 + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[17]   = "score1" ;# "score1";
-#binning_str.append( "(class==1)" + m3_left  + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[17]   = "score1" ;# "score1";
-##binning_str.append( "(class==1)" + m3_right + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[19]   = "score1" ;# "score1";
-##binning_str.append( "(class==1)" + m3 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[19]   = "score1" ;# "score1";
+##binning_str.append( "(bdt2_class==1)" + m3 + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[17]   = "bdt2_score1" ;# "bdt2_score1";
+#binning_str.append( "(bdt2_class==1)" + m3_left  + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[17]   = "bdt2_score1" ;# "bdt2_score1";
+##binning_str.append( "(bdt2_class==1)" + m3_right + "&& (q2_coll >= 0)   && (q2_coll < 12) " + mass_center ); fitted_vars[19]   = "bdt2_score1" ;# "bdt2_score1";
+##binning_str.append( "(bdt2_class==1)" + m3 + "&& (q2_coll >= 8)   && (q2_coll < 12)" + mass_center ); fitted_vars[19]   = "bdt2_score1" ;# "bdt2_score1";
 ##binning_str.append( "(class==1)" + m3 + "&& (q2_coll >= 10)  && (q2_coll < 12)" + mass_center ); fitted_vars[22]   = "score1" ;# "score1";
 ################################################
-
-################################################
-### BINNING IN AN  (revised categories)
-#################################################
 #
+#################################################
+#### BINNING IN AN  (revised categories)
+##################################################
+##
 ##mass regions (Dm = m(KKpi) - 1.96835 GeV)
 #m_sb   = " (((phiPi_m > 1.74835) && (phiPi_m < 1.83035)) || ((phiPi_m > 1.90835) && (phiPi_m < 1.92)) || ((phiPi_m > 2.02) && (phiPi_m < 2.15335))) "
 #m_sr   = " &&   (phiPi_m > 1.92)    && (phiPi_m < 2.02) "
@@ -356,70 +361,172 @@ mass_full   = " (phiPi_m > 0) " #just need smth to avoid parsing errors of && &&
 #binning_str.append( m_sb ); fitted_vars[1]  = "phiPi_m";
 #
 ## ch2_mu: q2 (4 bins, 0-12) x m2_miss
-#binning_str.append( "(class==2)" + m_sr + "&& (m2_miss_lhcb_alt < 0.5) "                              ); fitted_vars[2]  = "q2_lhcb_alt";
-#binning_str.append( "(class==2)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.5) && (m2_miss_lhcb_alt < 2) "   ); fitted_vars[3]  = "q2_lhcb_alt";
-#binning_str.append( "(class==2)" + m_sr + "&& (m2_miss_lhcb_alt >= 2)   && (m2_miss_lhcb_alt < 4) "   ); fitted_vars[4]  = "q2_lhcb_alt";
-#binning_str.append( "(class==2)" + m_sr + "&& (m2_miss_lhcb_alt >= 4) "                               ); fitted_vars[5]  = "q2_lhcb_alt";
+#binning_str.append( "(bdt2_class==2)" + m_sr + "&& (m2_miss_lhcb_alt < 0.) "                              ); fitted_vars[2]  = "q2_coll";
+#binning_str.append( "(bdt2_class==2)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.0) && (m2_miss_lhcb_alt < 0.3) "   ); fitted_vars[3]  = "q2_coll";
+#binning_str.append( "(bdt2_class==2)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.3) && (m2_miss_lhcb_alt < 0.6) "   ); fitted_vars[4]  = "q2_coll";
+#binning_str.append( "(bdt2_class==2)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.6) "                               ); fitted_vars[5]  = "q2_coll";
 #
 ## ch3_mustar: q2 (4 bins, 0-12) x m2_miss
-#binning_str.append( "(class==3)" + m_sr + "&& (m2_miss_lhcb_alt < 0.5) "                              ); fitted_vars[6]  = "q2_lhcb_alt";
-#binning_str.append( "(class==3)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.5) && (m2_miss_lhcb_alt < 2) "   ); fitted_vars[7]  = "q2_lhcb_alt";
-#binning_str.append( "(class==3)" + m_sr + "&& (m2_miss_lhcb_alt >= 2)   && (m2_miss_lhcb_alt < 4) "   ); fitted_vars[8]  = "q2_lhcb_alt";
-#binning_str.append( "(class==3)" + m_sr + "&& (m2_miss_lhcb_alt >= 4) "                               ); fitted_vars[9]  = "q2_lhcb_alt";
+#binning_str.append( "(bdt2_class==3)" + m_sr + "&& (m2_miss_lhcb_alt < 0.) "                              ); fitted_vars[6]  = "q2_coll";
+#binning_str.append( "(bdt2_class==3)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.0) && (m2_miss_lhcb_alt < 0.3) "   ); fitted_vars[7]  = "q2_coll";
+#binning_str.append( "(bdt2_class==3)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.3) && (m2_miss_lhcb_alt < 0.6) "   ); fitted_vars[8]  = "q2_coll";
+#binning_str.append( "(bdt2_class==3)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.6) "                               ); fitted_vars[9]  = "q2_coll";
 #
 ## ch4_hb: q2 (4 bins, 0-12) x m2_miss
-#binning_str.append( "(class==6)" + m_sr + "&& (m2_miss_lhcb_alt < 0.5) "                              ); fitted_vars[10] = "q2_lhcb_alt";
-#binning_str.append( "(class==6)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.5) && (m2_miss_lhcb_alt < 2) "   ); fitted_vars[11] = "q2_lhcb_alt";
-#binning_str.append( "(class==6)" + m_sr + "&& (m2_miss_lhcb_alt >= 2)   && (m2_miss_lhcb_alt < 4) "   ); fitted_vars[12] = "q2_lhcb_alt";
-#binning_str.append( "(class==6)" + m_sr + "&& (m2_miss_lhcb_alt >= 4) "                               ); fitted_vars[13] = "q2_lhcb_alt";
+#binning_str.append( "(bdt2_class==6)" + m_sr + "&& (m2_miss_lhcb_alt < 0.5) "                              ); fitted_vars[10] = "q2_coll";
+#binning_str.append( "(bdt2_class==6)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.5) && (m2_miss_lhcb_alt < 2) "   ); fitted_vars[11] = "q2_coll";
+#binning_str.append( "(bdt2_class==6)" + m_sr + "&& (m2_miss_lhcb_alt >= 2)   && (m2_miss_lhcb_alt < 4) "   ); fitted_vars[12] = "q2_coll";
+#binning_str.append( "(bdt2_class==6)" + m_sr + "&& (m2_miss_lhcb_alt >= 4) "                               ); fitted_vars[13] = "q2_coll";
 #
 ## ch6_fd (new): Ds(2317) share of feed-down prob (4 bins, 0-1) x total feed-down prob
-## class 4 = Bs -> Ds0*(2317) mu nu,  class 5 = Bs -> Ds1(2460) mu nu
-#binning_str.append( "((class==4) || (class==5))" + m_sr + "&& ((score4 + score5) < 0.4) "                                   ); fitted_vars[14] = "score6";
-#binning_str.append( "((class==4) || (class==5))" + m_sr + "&& ((score4 + score5) >= 0.4) && ((score4 + score5) < 0.55) "    ); fitted_vars[15] = "score6";
-#binning_str.append( "((class==4) || (class==5))" + m_sr + "&& ((score4 + score5) >= 0.55) "                                 ); fitted_vars[16] = "score6";
+## bdt2_class 4 = Bs -> Ds0*(2317) mu nu,  bdt2_class 5 = Bs -> Ds1(2460) mu nu
+## ch6_fd (new): 4x4 grid of score4 x score5
+## bdt2_class 4 = Bs -> Ds0*(2317) mu nu,  bdt2_class 5 = Bs -> Ds1(2460) mu nu
+## rows: bdt2_score4 (4 bins), fitted: bdt2_score5 (4 bins, set the binning in histModels)
+#binning_str.append( "((bdt2_class==4) || (bdt2_class==5))" + m_sr + "&& (bdt2_score4 < 0.2) "  ); fitted_vars[14] = "bdt2_score5";
+#binning_str.append( "((bdt2_class==4) || (bdt2_class==5))" + m_sr + "&& (bdt2_score4 >= 0.2)"  ); fitted_vars[15] = "bdt2_score5";
 #
 ##tau
-#binning_str.append( "(class==0)" + m_core                                                  ); fitted_vars[17] = "score0";   # tau_m1 (20 bins 0-1)
-#binning_str.append( "(class==0)" + m_side + "&& (q2_lhcb_alt < 8) "                        ); fitted_vars[18] = "score0";   # tau_m2_q0
-#binning_str.append( "(class==0)" + m_side + "&& (q2_lhcb_alt >= 8)  && (q2_lhcb_alt < 10) "); fitted_vars[19] = "score0";   # tau_m2_q1
-#binning_str.append( "(class==0)" + m_side + "&& (q2_lhcb_alt >= 10) "                      ); fitted_vars[20] = "score0";   # tau_m2_q2
+#binning_str.append( "(bdt2_class==0)" + m_core                                                  ); fitted_vars[16] = "bdt2_score0";   # tau_m1 (20 bins 0-1)
+#binning_str.append( "(bdt2_class==0)" + m_side + "&& (q2_coll < 8) "                        ); fitted_vars[17] = "bdt2_score0";   # tau_m2_q0
+#binning_str.append( "(bdt2_class==0)" + m_side + "&& (q2_coll >= 8)  && (q2_coll < 10) "); fitted_vars[18] = "bdt2_score0";   # tau_m2_q1
+#binning_str.append( "(bdt2_class==0)" + m_side + "&& (q2_coll >= 10) "                      ); fitted_vars[19] = "bdt2_score0";   # tau_m2_q2
 #
 ##tau star
-#binning_str.append( "(class==1)" + m_core                                                  ); fitted_vars[21] = "score1";   # taustar_m1
-#binning_str.append( "(class==1)" + m_side + "&& (q2_lhcb_alt < 8) "                        ); fitted_vars[22] = "score1";   # taustar_m2_q0
-#binning_str.append( "(class==1)" + m_side + "&& (q2_lhcb_alt >= 8)  && (q2_lhcb_alt < 10) "); fitted_vars[23] = "score1";   # taustar_m2_q1
-#binning_str.append( "(class==1)" + m_side + "&& (q2_lhcb_alt >= 10) "                      ); fitted_vars[24] = "score1";   # taustar_m2_q2
+#binning_str.append( "(bdt2_class==1)" + m_core                                                  ); fitted_vars[20] = "bdt2_score1";   # taustar_m1
+#binning_str.append( "(bdt2_class==1)" + m_side + "&& (q2_coll < 8) "                        ); fitted_vars[21] = "bdt2_score1";   # taustar_m2_q0
+#binning_str.append( "(bdt2_class==1)" + m_side + "&& (q2_coll >= 8)  && (q2_coll < 10) "); fitted_vars[22] = "bdt2_score1";   # taustar_m2_q1
+#binning_str.append( "(bdt2_class==1)" + m_side + "&& (q2_coll >= 10) "                      ); fitted_vars[23] = "bdt2_score1";   # taustar_m2_q2
 
-
-
-##################################################
-#### BINNING: q2 in ds_perp x dsPhoton_m slices
-##################################################
-##
+##############
+## TIZI BINNING
+#m_sb   = " (((phiPi_m > 1.74835) && (phiPi_m < 1.83035)) || ((phiPi_m > 1.90835) && (phiPi_m < 1.92)) || ((phiPi_m > 2.02) && (phiPi_m < 2.15335))) "
+#m_sr   = " &&   (phiPi_m > 1.92)    && (phiPi_m < 2.02) "
+#
 ### for hammer
-#binning_str.append( mass_full                                                                                                        ); fitted_vars[0]  = "phiPi_m";
+#binning_str.append( mass_full ); fitted_vars[0]  = "phiPi_m";
 #
-## comb control region
-#binning_str.append( mass_sb_left                                                                                                     ); fitted_vars[1]  = "phiPi_m";
-#binning_str.append( mass_sb_right                                                                                                    ); fitted_vars[2]  = "phiPi_m";
+## comb control region (any class, one bin)
+#binning_str.append( m_sb ); fitted_vars[1]  = "phiPi_m";
 #
-### central mass: ds_perp bin 1 (0 to 1)
-#binning_str.append( "(ds_perp >= 0)   && (ds_perp < 1.0) && (dsPhoton_m >= 2.0)  && (dsPhoton_m < 2.07)" + mass_center ); fitted_vars[3]  = "q2_coll";
-#binning_str.append( "(ds_perp >= 0)   && (ds_perp < 1.0) && (dsPhoton_m >= 2.07) && (dsPhoton_m < 2.13)" + mass_center ); fitted_vars[4]  = "q2_coll";
-#binning_str.append( "(ds_perp >= 0)   && (ds_perp < 1.0) && (dsPhoton_m >= 2.13) && (dsPhoton_m < 2.22)" + mass_center ); fitted_vars[5]  = "q2_coll";
+## dsmu control region
+#binning_str.append( "(bdt2_score2 > 0.5)" + m_sr  ); fitted_vars[2]  = "q2_coll";
+##ds star mu 
+#binning_str.append( "(bdt2_score2 < 0.5) && (bdt2_score3 > 0.35 )"                                                + m_sr  ); fitted_vars[3]  = "dsPhoton_m";
+##dc control region
+#binning_str.append( "(bdt2_score2 < 0.5) && (bdt2_score3 < 0.35 ) && (bdt2_score6 > 0.3)"                         + m_sr  ); fitted_vars[4]  = "ds_perp";
+##fd control region
+#binning_str.append( "(bdt2_score2 < 0.5) && (bdt2_score3 < 0.35 ) && (bdt2_score6 < 0.3) && (bdt2_score5 > 0.25)" + m_sr  ); fitted_vars[5]  = "score4";
 #
-### central mass: ds_perp bin 2 (1 to 1.5)
-#binning_str.append( "(ds_perp >= 1.0) && (ds_perp < 1.5) && (dsPhoton_m >= 2.0)  && (dsPhoton_m < 2.07)" + mass_center ); fitted_vars[6]  = "q2_coll";
-#binning_str.append( "(ds_perp >= 1.0) && (ds_perp < 1.5) && (dsPhoton_m >= 2.07) && (dsPhoton_m < 2.13)" + mass_center ); fitted_vars[7]  = "q2_coll";
-#binning_str.append( "(ds_perp >= 1.0) && (ds_perp < 1.5) && (dsPhoton_m >= 2.13) && (dsPhoton_m < 2.22)" + mass_center ); fitted_vars[8]  = "q2_coll";
 #
-### central mass: ds_perp bin 3 (1.5 to 3)
-#binning_str.append( "(ds_perp >= 1.5) && (ds_perp < 3.0) && (dsPhoton_m >= 2.0)  && (dsPhoton_m < 2.07)" + mass_center ); fitted_vars[9] = "q2_coll";
-#binning_str.append( "(ds_perp >= 1.5) && (ds_perp < 3.0) && (dsPhoton_m >= 2.07) && (dsPhoton_m < 2.13)" + mass_center ); fitted_vars[10] = "q2_coll";
-#binning_str.append( "(ds_perp >= 1.5) && (ds_perp < 3.0) && (dsPhoton_m >= 2.13) && (dsPhoton_m < 2.22)" + mass_center ); fitted_vars[11] = "q2_coll";
+## tau control region
+#binning_str.append( "(bdt2_score2 < 0.5) && (bdt2_score3 < 0.35 ) && (bdt2_score6 < 0.3) && (bdt2_score5 < 0.25) && (bdt2_class==0) && (q2_coll >= 0)   && (q2_coll < 8 ) " + m_sr  ); fitted_vars[6]   = "m2_miss_lhcb_alt";
+#binning_str.append( "(bdt2_score2 < 0.5) && (bdt2_score3 < 0.35 ) && (bdt2_score6 < 0.3) && (bdt2_score5 < 0.25) && (bdt2_class==0) && (q2_coll >= 8)   && (q2_coll < 10) " + m_sr  ); fitted_vars[7]   = "m2_miss_lhcb_alt";
+#binning_str.append( "(bdt2_score2 < 0.5) && (bdt2_score3 < 0.35 ) && (bdt2_score6 < 0.3) && (bdt2_score5 < 0.25) && (bdt2_class==0) && (q2_coll >= 10)  && (q2_coll < 16) " + m_sr  ); fitted_vars[8]   = "m2_miss_lhcb_alt";
+#
+##tau* control region
+#binning_str.append( "(bdt2_score2 < 0.5) && (bdt2_score3 < 0.35 ) && (bdt2_score6 < 0.3) && (bdt2_score5 < 0.25) && (bdt2_class==1) && (q2_coll >= 0)   && (q2_coll < 8 ) " + m_sr  ); fitted_vars[9]   = "m2_miss_lhcb_alt";
+#binning_str.append( "(bdt2_score2 < 0.5) && (bdt2_score3 < 0.35 ) && (bdt2_score6 < 0.3) && (bdt2_score5 < 0.25) && (bdt2_class==1) && (q2_coll >= 8)   && (q2_coll < 10) " + m_sr  ); fitted_vars[10]  = "m2_miss_lhcb_alt";
+#binning_str.append( "(bdt2_score2 < 0.5) && (bdt2_score3 < 0.35 ) && (bdt2_score6 < 0.3) && (bdt2_score5 < 0.25) && (bdt2_class==1) && (q2_coll >= 10)  && (q2_coll < 16) " + m_sr  ); fitted_vars[11]  = "m2_miss_lhcb_alt";
+
+
+################################################
+#
+
+################################################
+### BINNING IN AN  (revised categories)
 #################################################
 #
+# bdt2_class: fit category from evaluate_bdt2.py = argmax over six probabilities
+#             (comb. excluded, feed-down 4+5 summed and stored as class 4).
+#             0 = Ds tau, 1 = Ds* tau, 2 = Ds mu, 3 = Ds* mu, 4 = feed-down, 6 = other Hb
+# comb. is removed by the cut on bdt2_score7, applied to every region (sidebands too)
+
+
+##mass regions (Dm = m(KKpi) - 1.96835 GeV)
+#m_sb   = " (((phiPi_m > 1.74835) && (phiPi_m < 1.83035)) || ((phiPi_m > 1.90835) && (phiPi_m < 1.92)) || ((phiPi_m > 2.02) && (phiPi_m < 2.15335))) " 
+#m_sr   = " &&   (phiPi_m > 1.92)    && (phiPi_m < 2.02) "                                       
+#m_core = " &&   (phiPi_m > 1.95635) && (phiPi_m < 1.98035) "                                        
+#m_side = " && (((phiPi_m > 1.92)    && (phiPi_m < 1.95635)) || ((phiPi_m > 1.98035) && (phiPi_m < 2.02))) " 
+#
+### for hammer
+#binning_str.append( mass_full                                                                                                                                       ); fitted_vars[0]  = "phiPi_m";
+#
+## ch1_sb: comb control region (any class, one bin)
+#binning_str.append( m_sb                                                                                                                                            ); fitted_vars[1]  = "phiPi_m";
+#
+## ch2_mu: q2 (4 bins, 0-12)
+##   m2_miss < 0, 0-0.5, 0.5-1 x cos theta_mu in the W frame (3 bins)
+##   m2_miss > 1 (few events), no angular split
+#binning_str.append( "(bdt2_class==2)" + m_sr + "&& (m2_miss_lhcb_alt < 0.0) && (cosMuW_lhcb_alt < 0.37) "                                                           ); fitted_vars[2]  = "q2_coll";
+#binning_str.append( "(bdt2_class==2)" + m_sr + "&& (m2_miss_lhcb_alt < 0.0) && (cosMuW_lhcb_alt >= 0.37) && (cosMuW_lhcb_alt < 0.9) "                               ); fitted_vars[3]  = "q2_coll";
+#binning_str.append( "(bdt2_class==2)" + m_sr + "&& (m2_miss_lhcb_alt < 0.0) && (cosMuW_lhcb_alt >= 0.9) "                                                           ); fitted_vars[4]  = "q2_coll";
+#
+#binning_str.append( "(bdt2_class==2)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.0) && (m2_miss_lhcb_alt < 0.5) && (cosMuW_lhcb_alt < 0.37) "                              ); fitted_vars[5]  = "q2_coll";
+#binning_str.append( "(bdt2_class==2)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.0) && (m2_miss_lhcb_alt < 0.5) && (cosMuW_lhcb_alt >= 0.37) && (cosMuW_lhcb_alt < 0.9) "  ); fitted_vars[6]  = "q2_coll";
+#binning_str.append( "(bdt2_class==2)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.0) && (m2_miss_lhcb_alt < 0.5) && (cosMuW_lhcb_alt >= 0.9) "                              ); fitted_vars[7]  = "q2_coll";
+#
+#binning_str.append( "(bdt2_class==2)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.5) && (m2_miss_lhcb_alt < 1) && (cosMuW_lhcb_alt < 0.37) "                                ); fitted_vars[8]  = "q2_coll";
+#binning_str.append( "(bdt2_class==2)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.5) && (m2_miss_lhcb_alt < 1) && (cosMuW_lhcb_alt >= 0.37) && (cosMuW_lhcb_alt < 0.9) "    ); fitted_vars[9]  = "q2_coll";
+#binning_str.append( "(bdt2_class==2)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.5) && (m2_miss_lhcb_alt < 1) && (cosMuW_lhcb_alt >= 0.9) "                                ); fitted_vars[10] = "q2_coll";
+#
+#binning_str.append( "(bdt2_class==2)" + m_sr + "&& (m2_miss_lhcb_alt >= 1) "                                                                                        ); fitted_vars[11] = "q2_coll";
+#
+## ch3_mustar: q2 (4 bins, 0-12)
+##   m2_miss < 0, 0-0.5, 0.5-1 x cos theta_mu in the W frame (4 bins)
+##   m2_miss > 1 (few events), no angular split
+#binning_str.append( "(bdt2_class==3)" + m_sr + "&& (m2_miss_lhcb_alt < 0.0) && (cosMuW_lhcb_alt < 0.37) "                                                           ); fitted_vars[12] = "q2_coll";
+#binning_str.append( "(bdt2_class==3)" + m_sr + "&& (m2_miss_lhcb_alt < 0.0) && (cosMuW_lhcb_alt >= 0.37) && (cosMuW_lhcb_alt < 0.72) "                              ); fitted_vars[13] = "q2_coll";
+#binning_str.append( "(bdt2_class==3)" + m_sr + "&& (m2_miss_lhcb_alt < 0.0) && (cosMuW_lhcb_alt >= 0.72) && (cosMuW_lhcb_alt < 0.9) "                               ); fitted_vars[14] = "q2_coll";
+#binning_str.append( "(bdt2_class==3)" + m_sr + "&& (m2_miss_lhcb_alt < 0.0) && (cosMuW_lhcb_alt >= 0.9) "                                                           ); fitted_vars[15] = "q2_coll";
+#
+#binning_str.append( "(bdt2_class==3)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.0) && (m2_miss_lhcb_alt < 0.5) && (cosMuW_lhcb_alt < 0.37) "                              ); fitted_vars[16] = "q2_coll";
+#binning_str.append( "(bdt2_class==3)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.0) && (m2_miss_lhcb_alt < 0.5) && (cosMuW_lhcb_alt >= 0.37) && (cosMuW_lhcb_alt < 0.72) " ); fitted_vars[17] = "q2_coll";
+#binning_str.append( "(bdt2_class==3)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.0) && (m2_miss_lhcb_alt < 0.5) && (cosMuW_lhcb_alt >= 0.72) && (cosMuW_lhcb_alt < 0.9) "  ); fitted_vars[18] = "q2_coll";
+#binning_str.append( "(bdt2_class==3)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.0) && (m2_miss_lhcb_alt < 0.5) && (cosMuW_lhcb_alt >= 0.9) "                              ); fitted_vars[19] = "q2_coll";
+#
+#binning_str.append( "(bdt2_class==3)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.5) && (m2_miss_lhcb_alt < 1) && (cosMuW_lhcb_alt < 0.37) "                                ); fitted_vars[20] = "q2_coll";
+#binning_str.append( "(bdt2_class==3)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.5) && (m2_miss_lhcb_alt < 1) && (cosMuW_lhcb_alt >= 0.37) && (cosMuW_lhcb_alt < 0.72) "   ); fitted_vars[21] = "q2_coll";
+#binning_str.append( "(bdt2_class==3)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.5) && (m2_miss_lhcb_alt < 1) && (cosMuW_lhcb_alt >= 0.72) && (cosMuW_lhcb_alt < 0.9) "    ); fitted_vars[22] = "q2_coll";
+#binning_str.append( "(bdt2_class==3)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.5) && (m2_miss_lhcb_alt < 1) && (cosMuW_lhcb_alt >= 0.9) "                                ); fitted_vars[23] = "q2_coll";
+#
+#binning_str.append( "(bdt2_class==3)" + m_sr + "&& (m2_miss_lhcb_alt >= 1) "                                                                                        ); fitted_vars[24] = "q2_coll";
+#
+## ch4_hb: q2 (4 bins, 0-12) x m2_miss (4), no angular split (as before)
+#binning_str.append( "(bdt2_class==6)" + m_sr + "&& (m2_miss_lhcb_alt < 0.5) "                                                                                       ); fitted_vars[25] = "q2_coll";
+#binning_str.append( "(bdt2_class==6)" + m_sr + "&& (m2_miss_lhcb_alt >= 0.5) && (m2_miss_lhcb_alt < 2) "                                                            ); fitted_vars[26] = "q2_coll";
+#binning_str.append( "(bdt2_class==6)" + m_sr + "&& (m2_miss_lhcb_alt >= 2) && (m2_miss_lhcb_alt < 4) "                                                              ); fitted_vars[27] = "q2_coll";
+#binning_str.append( "(bdt2_class==6)" + m_sr + "&& (m2_miss_lhcb_alt >= 4) "                                                                                        ); fitted_vars[28] = "q2_coll";
+#
+## ch6_fd: 4x4 grid of p(Ds0*(2317)) x p(Ds1(2460)), split by p(Ds* mu) -> 32 bins
+## rows: bdt2_score4 (4 bins) x bdt2_score3 below/above 0.188, fitted: bdt2_score5 (4 bins, set the binning in histModels)
+## edges are the supervisor's: replace them by the quartiles of your feed-down MC in this category
+## ((class==4) || (class==5)) also works with the old 8-class argmax
+#binning_str.append( "((bdt2_class==4) || (bdt2_class==5))" + m_sr + "&& (bdt2_score4 < 0.16) && (bdt2_score3 < 0.188) "                                             ); fitted_vars[29] = "bdt2_score5";
+#binning_str.append( "((bdt2_class==4) || (bdt2_class==5))" + m_sr + "&& (bdt2_score4 >= 0.16) && (bdt2_score4 < 0.195) && (bdt2_score3 < 0.188) "                   ); fitted_vars[30] = "bdt2_score5";
+#binning_str.append( "((bdt2_class==4) || (bdt2_class==5))" + m_sr + "&& (bdt2_score4 >= 0.195) && (bdt2_score4 < 0.233) && (bdt2_score3 < 0.188) "                  ); fitted_vars[31] = "bdt2_score5";
+#binning_str.append( "((bdt2_class==4) || (bdt2_class==5))" + m_sr + "&& (bdt2_score4 >= 0.233) && (bdt2_score3 < 0.188) "                                           ); fitted_vars[32] = "bdt2_score5";
+#
+#binning_str.append( "((bdt2_class==4) || (bdt2_class==5))" + m_sr + "&& (bdt2_score4 < 0.16) && (bdt2_score3 >= 0.188) "                                            ); fitted_vars[33] = "bdt2_score5";
+#binning_str.append( "((bdt2_class==4) || (bdt2_class==5))" + m_sr + "&& (bdt2_score4 >= 0.16) && (bdt2_score4 < 0.195) && (bdt2_score3 >= 0.188) "                  ); fitted_vars[34] = "bdt2_score5";
+#binning_str.append( "((bdt2_class==4) || (bdt2_class==5))" + m_sr + "&& (bdt2_score4 >= 0.195) && (bdt2_score4 < 0.233) && (bdt2_score3 >= 0.188) "                 ); fitted_vars[35] = "bdt2_score5";
+#binning_str.append( "((bdt2_class==4) || (bdt2_class==5))" + m_sr + "&& (bdt2_score4 >= 0.233) && (bdt2_score3 >= 0.188) "                                          ); fitted_vars[36] = "bdt2_score5";
+#
+##tau
+#binning_str.append( "(bdt2_class==0)" + m_core                                                                                                                      ); fitted_vars[37] = "bdt2_score0";   # tau_m1 (20 bins 0-1)
+#binning_str.append( "(bdt2_class==0)" + m_side + "&& (q2_coll < 8) "                                                                                                ); fitted_vars[38] = "bdt2_score0";   # tau_m2_q0
+#binning_str.append( "(bdt2_class==0)" + m_side + "&& (q2_coll >= 8)  && (q2_coll < 10) "                                                                            ); fitted_vars[39] = "bdt2_score0";   # tau_m2_q1
+#binning_str.append( "(bdt2_class==0)" + m_side + "&& (q2_coll >= 10) "                                                                                              ); fitted_vars[40] = "bdt2_score0";   # tau_m2_q2
+#
+##tau star
+#binning_str.append( "(bdt2_class==1)" + m_core                                                                                                                      ); fitted_vars[41] = "bdt2_score1";   # taustar_m1 (20 bins 0-1)
+#binning_str.append( "(bdt2_class==1)" + m_side + "&& (q2_coll < 8) "                                                                                                ); fitted_vars[42] = "bdt2_score1";   # taustar_m2_q0
+#binning_str.append( "(bdt2_class==1)" + m_side + "&& (q2_coll >= 8)  && (q2_coll < 10) "                                                                            ); fitted_vars[43] = "bdt2_score1";   # taustar_m2_q1
+#binning_str.append( "(bdt2_class==1)" + m_side + "&& (q2_coll >= 10) "                                                                                              ); fitted_vars[44] = "bdt2_score1";   # taustar_m2_q2
+
+###################################################
+
+
 for b in binning:
  
   # b is a list
@@ -573,17 +680,17 @@ if hammer_central:
 #update sig and data (includes hammer weights and bdt weights anyways)
 if pastNN:
 
-  files_sig  = [f"sig_{nn_model}"]
-  files_hb   = [f"hb_{nn_model}" ]
+  files_sig  = [f"sig_{nn_model2}"]
+  files_hb   = [f"hb_{nn_model2}" ]
   if parts:
-    #files_data = [f"data_bph{part}_{nn_model}" for part in parts]
+    #files_data = [f"data_bph{part}_{nn_model2}" for part in parts]
     #NEW!!
-    files_data    = [f"data_bph{part}_{nn_model}" for part in parts]
-    #files_data    = [f"data_bph{part}_{nn_model}" for part in parts]
-    files_data_sf = [f"data_bph{part}WS_{nn_model}" for part in parts]
-    #files_data_sf = [f"data_bph{part}_{nn_model}" for part in parts]
+    files_data    = [f"data_bph{part}_{nn_model2}" for part in parts]
+    #files_data    = [f"data_bph{part}_{nn_model2}" for part in parts]
+    files_data_sf = [f"data_bph{part}WS_{nn_model2}" for part in parts]
+    #files_data_sf = [f"data_bph{part}_{nn_model2}" for part in parts]
   else:
-    files_data = [f"data_{nn_model}" ]
+    files_data = [f"data_{nn_model2}" ]
 
   path_sig   = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/" 
   path_hb    = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/score_trees/" 
@@ -601,15 +708,15 @@ if pastNN:
 #
 #  path_data_sf  = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/bdt_weighted_data/" 
 
-if (bdt and not bdt2):
-
-  if parts:  
-    #files_data = [f"{pnn_model}/data_bph{part}_{pnn_model}/" for part in parts]
-    files_data_sf = [f"{pnn_model}/data_bph{part}_{pnn_model}/" for part in parts]
-  else:
-    files_data = [f"{pnn_model}" ]
-
-  path_data_sf  = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/pnn_weighted_data/" 
+#if (bdt and not bdt2):
+#
+#  if parts:  
+#    #files_data = [f"{pnn_model}/data_bph{part}_{pnn_model}/" for part in parts]
+#    files_data_sf = [f"{pnn_model}/data_bph{part}_{pnn_model}/" for part in parts]
+#  else:
+#    files_data = [f"{pnn_model}" ]
+#
+#  path_data_sf  = f"/pnfs/psi.ch/cms/trivcat/store/user/pahwagne/flatNano/pnn_weighted_data/" 
 
 
 
@@ -909,12 +1016,13 @@ def createHistos(selection, rdf, data = False , variables = None, ff_central = F
 
   if (mc and not ff_central):
     total_w_str = "trigger_sf"
-    #total_w_str = ""
+    #total_w_str = "trigger_sf_mu7"
   
   if (mc and ff_central):
 
     central_av = averages[ "central_w_" + mc]
     total_w_str = f"trigger_sf * central_w / {central_av}"
+    #total_w_str = f"trigger_sf_mu7 * central_w / {central_av}"
     #total_w_str = f"central_w / {central_av}"
  
   if (sf_weights and not sf_weights2):
@@ -1322,6 +1430,7 @@ def createBinnedPlots(splitter, regions, discriminator, controlPlotsHighMass = N
     python_command =  f"python plot_single_channel_and_bin.py" 
     #python_command += f" --nn=\"{args.nn}\" --hammer=\"{args.hammer}\" --hammer_sys=\"{args.hammer_sys}\" --trigger=\"{args.trigger}\" --bdt=\"{args.bdt}\" --bdt2=\"{args.bdt2}\" "
     python_command += f" --nn=\"{args.nn}\" --hammer=\"{args.hammer}\" --hammer_sys=\"{args.hammer_sys}\" --bs_tau=\"{args.bs_tau}\" --bs_tau_sys=\"{args.bs_tau_sys}\" --bs_kin=\"{args.bs_kin}\" --bs_kin_sys=\"{args.bs_kin_sys}\" --pileup=\"{args.pileup}\" --pileup_sys=\"{args.pileup_sys}\" --bdt=\"{args.bdt}\" --bdt2=\"{args.bdt2}\" "
+    python_command += f" --comb_ens=\"{args.comb_ens}\" "
     python_command += f" --bin={i} --region=\"{region}\" --toSave_plots=\"{toSave_plots}\" --selection=\"{selection}\" --data_selection=\"{data_selection}\" --split={split} "
     #python_command += f" --tau={tau} --n0_exp={n0_exp} "
     #python_command += " --scale_pimu={scale_pimu} --scale_rest={scale_rest} --hb_ratio_massfit={hb_ratio_massfit} "
@@ -1336,7 +1445,7 @@ def createBinnedPlots(splitter, regions, discriminator, controlPlotsHighMass = N
     #sh_command = f"sbatch -p short -o {toSave_plots}/log/log{i}.log -e {toSave_plots}/err/err{i}.err"
     #sh_command = f"sbatch -p short --cpus-per-task=4 --mem-per-cpu=4000M --time=60 "
     #sh_command = f"sbatch -p standard --cpus-per-task=8 --mem-per-cpu=4000M --time=120 "
-    sh_command = f"sbatch -p short --cpus-per-task=8 --mem-per-cpu=4000M --time=45 "
+    sh_command = f"sbatch -p short --cpus-per-task=8 --mem-per-cpu=4000M --time=60 "
 
     with open( toSave_plots + f"/submitter_DsMu_ch{i}.sh"         , "w") as f:
       f.write(core)
