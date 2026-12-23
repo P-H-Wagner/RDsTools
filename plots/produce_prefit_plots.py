@@ -149,11 +149,11 @@ def getColorAndLabelSignalDistinction(key):
               "Hb_lambdab_dc":   ROOT.TColor.GetColor("#a96b59"), #ROOT.kViolet-7,
 
   
-              "Hb_bs_327":       ROOT.TColor.GetColor("#a96b59"), #ROOT.kRed -7,
-              "Hb_bs_337":       ROOT.TColor.GetColor("#a96b59"), #ROOT.kRed -2,
-              "Hb_b0_200":       ROOT.TColor.GetColor("#94a4a2"), #ROOT.kRed -5,
-              "Hb_b0_210":       ROOT.TColor.GetColor("#7a21dd"), #ROOT.kRed +2,
-              "Hb_b0_213":       ROOT.TColor.GetColor("#7a21dd"), #ROOT.kRed +2,
+              "Hb_bs_327":       ROOT.kRed, #ROOT.kRed -7,
+              "Hb_bs_337":       ROOT.kGreen, #ROOT.kRed -2,
+              "Hb_b0_200":       ROOT.kMagenta, #ROOT.kRed -5,
+              "Hb_b0_210":       ROOT.kYellow, #ROOT.kRed +2,
+              "Hb_b0_213":       ROOT.kGreen -1 , #ROOT.kRed +2,
               "Hb_anything_else":ROOT.TColor.GetColor("#964a8b"), #ROOT.kRed -7,
               "Hb_same_mother":  ROOT.kGreen + 4, #ROOT.kRed -7,
 
@@ -1285,7 +1285,7 @@ def shapesPlot(histos2, var, hb_scale, abc = None, scale_bkg = None, scale_kk = 
   ###################################
  
   #legend
-  leg = ROOT.TLegend(.2,.72,.88,0.88)
+  leg = ROOT.TLegend(.2,.65,.88,0.88)
   leg.SetBorderSize(0)
   leg.SetFillColor(0)
   leg.SetFillStyle(0)
@@ -1296,6 +1296,13 @@ def shapesPlot(histos2, var, hb_scale, abc = None, scale_bkg = None, scale_kk = 
   leg.AddEntry(histos["DsMu"]       ,'B_{s}#rightarrow D_{s}#mu#nu'  ,'L' )
   leg.AddEntry(histos["DsStarTau"]  ,'B_{s}#rightarrow D*_{s}#tau#nu','L' )
   leg.AddEntry(histos["DsTau"]      ,'B_{s}#rightarrow D_{s}#tau#nu' ,'L' )
+
+  leg.AddEntry(histos["Hb_bs_327"]          ,'B_{s} #rightarrow D_{s}(2317) + #mu '     ,'L' )
+  leg.AddEntry(histos["Hb_bs_337"]          ,'B_{s} #rightarrow D_{s}(2457) + #mu '     ,'L' )
+  leg.AddEntry(histos["Hb_b0_200"]          ,'B^{#pm} #rightarrow D_{s}D^{+}'     ,'L' )
+  leg.AddEntry(histos["Hb_b0_210"]          ,'B^{0} #rightarrow D^{*+}_{s}D^{-}'        ,'L' )
+  leg.AddEntry(histos["Hb_b0_213"]          ,'B^{0} #rightarrow D^{+*}_{s} D^{*-}','L' )
+  leg.AddEntry(histos["Hb_anything_else"]   ,'other b #rightarrow D_{s} + #mu','L' )
 
   #leg.AddEntry(histos["Hb_bs_fd"]       ,'B_{s} #rightarrow D_{s} + #mu (fd)','F' )
   #leg.AddEntry(histos["Hb_bs_dc"]       ,'B_{s} #rightarrow D_{s} + #mu (cc)','F' )
@@ -1316,7 +1323,8 @@ def shapesPlot(histos2, var, hb_scale, abc = None, scale_bkg = None, scale_kk = 
 
   # draw all
   #for i,key in enumerate(["Hb_bs_fd","Hb_bs_dc","Hb_bpm","Hb_b0","comb","Data"]):
-  for i,key in enumerate(["DsTau","DsStarTau","Hb","DsMu","DsStarMu","comb","Data"]):
+  #for i,key in enumerate(["DsTau","DsStarTau","Hb","DsMu","DsStarMu","comb","Data"]):
+  for i,key in enumerate(["DsTau","DsStarTau","Hb_bs_327","Hb_bs_337","Hb_b0_200","Hb_b0_210","Hb_b0_213","Hb_anything_else","DsMu","DsStarMu","comb","Data"]):
 
     #print(f"drawing variable {key}")
 
@@ -1838,6 +1846,14 @@ def writeShapes(hist_dict, outputFile, binned = False, channel = "placeholder :)
         outputFile.WriteObject(hist_dict["Hb_bs_337_bsKinDown"  ],"hb_bs_337_bsKinDown"  + binned * f"_ch{channel}"  )
 
 
+      # >>>>>>>>>> INSERTED (pNN ensemble) >>>>>>>>>>
+      # pNN ensemble: one nuisance per eigen-mode, same name in every channel (correlated across channels)
+      for key in hist_dict.keys():
+        m = re.match(r"^Data_sf_pimu_(combEns\d+)(Up|Down)$", key)
+        if m:
+          outputFile.WriteObject(hist_dict[key], f"comb_{m.group(1)}{m.group(2)}" + binned * f"_ch{channel}" )
+      # <<<<<<<<<< END INSERTED (pNN ensemble) <<<<<<<<<<
+
       if comb_sys:
         outputFile.WriteObject(hist_dict["Data_sf_pimu_combUp"   ]    ,f"comb_combSys_ch{channel}Up"       + binned * f"_ch{channel}"  )
         outputFile.WriteObject(hist_dict["Data_sf_pimu_combDown" ]    ,f"comb_combSys_ch{channel}Down"     + binned * f"_ch{channel}"  )
@@ -2015,6 +2031,16 @@ def writeBinnedDatacard(histos, var, region, digits = 5, blind = False):
 
     card.write(line)
 
+  ## >>>>>>>>>> INSERTED (pNN ensemble) >>>>>>>>>>
+  ## pNN ensemble: one shape nuisance per eigen-mode, only on comb (11 processes, comb is the last column)
+  #ens_modes = sorted({int(re.match(r"^Data_sf_pimu_combEns(\d+)Up$", key).group(1)) for key in histos.keys() if re.match(r"^Data_sf_pimu_combEns(\d+)Up$", key)})
+  #if len(ens_modes) > 0:
+  #  card.write("\n# pNN training uncertainty (bootstrap ensemble eigen-modes)\n")
+  #  for m in ens_modes:
+  #    card.write(f"combEns{m:<16d} shape    " + "-    " * 10 + "1\n")
+  ## <<<<<<<<<< END INSERTED (pNN ensemble) <<<<<<<<<<
+
+
   temp.close()
   card.close()
 
@@ -2101,6 +2127,84 @@ with open(f"{toSave_plots}/normalization_parameters.json", "r") as f:
   scale_rest        = data["scale_rest"]
   scale_rest_blind  = data["scale_rest_blind"]
   #trigger           = data["trigger"]
+
+
+
+# >>>>>>>>>> INSERTED (pNN ensemble) >>>>>>>>>>
+###########################################
+# pNN ensemble: eigen-nuisances           #
+###########################################
+ 
+# Training uncertainty of the pNN (bootstrap ensemble), see pnn_ensemble_note.pdf:
+#   1) per replica k, the comb template of every channel (from plot_single_channel_and_bin.py, histos_Data_sf_pimu_ens_<i>.root)
+#   2) all bins of all channels in one vector R[k], covariance across the replicas
+#   3) eigen-decomposition -> K-1 shape nuisances combEns<m>, Up/Down = mean +- sqrt(lambda_m) v_m, the SAME in all channels
+# The nominal comb (sf_weights) is the mean of the replicas, so the nuisances are centred on it.
+# Templates are unscaled here: stackedPlot scales every "Data_sf_pimu*" histogram with scale_pimu (or scale_pimu_blind).
+ 
+from pnn_ensemble_syst import ensemble_shape_nuisances
+ 
+ens_skip     = []   # channels NOT in the fit (they are left out of the covariance), e.g. [0]
+ens_updown   = {}   # ens_updown[i][var]["Data_sf_pimu_combEns<m>Up"] = TH1
+ens_n_modes  = 0
+ 
+with open(f"{toSave_plots}/fitted_vars.json", "r") as f:
+  fitted_vars_ens = json.load(f)
+ 
+ens_channels = [i for i in range(num_bins+1) if (i not in ens_skip) and os.path.exists(f"{toSave_plots}/histos_Data_sf_pimu_ens_{i}.root")]
+ 
+if len(ens_channels) > 0 and len(fitted_vars_ens) == 0:
+  print("====> pNN ensemble: needs fitted_vars (one variable per channel), no ensemble nuisances")
+  ens_channels = []
+ 
+if len(ens_channels) > 0:
+ 
+  R_parts  = []   # per channel: (K, nbins) replica bin contents
+  nominals = {}   # per channel: nominal comb histogram (unscaled), as model for the Up/Down
+ 
+  for i in ens_channels:
+ 
+    var    = fitted_vars_ens[str(i)]
+    h_ens  = loadHistos(toSave_plots, "Data_sf_pimu_ens", i)
+    n_ens  = len([key for key in h_ens if key.startswith(var + "_ens")])
+    nbins  = h_ens[var + "_ens0"].GetNbinsX()
+ 
+    R_parts.append(np.array([[h_ens[var + f"_ens{k}"].GetBinContent(b) for b in range(1, nbins + 1)] for k in range(n_ens)]))
+    nominals[i] = loadHistos(toSave_plots, "Data_sf_pimu", i)[var]
+ 
+  R   = np.concatenate(R_parts, axis=1)          # (K, all bins of all channels)
+  res = ensemble_shape_nuisances(R)              # all K-1 modes, centred on the replica mean
+  ens_n_modes = len(res["updown"])
+ 
+  print(f"====> pNN ensemble: {R.shape[0]} replicas, {R.shape[1]} bins in {len(ens_channels)} channels -> {ens_n_modes} nuisances")
+  print(f"      trace fraction {res['trace_fraction']:.4f}, smallest per-bin fraction reproduced {res['captured_per_bin'].min():.3f}")
+ 
+  with open(f"{toSave_plots}/pnn_ensemble.txt", "w") as f:
+    f.write(f"channels {ens_channels}\nreplicas {R.shape[0]}, bins {R.shape[1]}, nuisances {ens_n_modes}\n")
+    f.write(f"eigenvalues {list(res['eigenvalues'])}\n")
+    f.write(f"replica spread / template per bin {list(np.sqrt(np.diag(res['cov'])) / np.maximum(res['mean'], 1e-9))}\n")
+ 
+  # cut the long vectors back into the channels
+  start = 0
+  for i, part in zip(ens_channels, R_parts):
+ 
+    var   = fitted_vars_ens[str(i)]
+    nbins = part.shape[1]
+    ens_updown[i] = {var: {}}
+ 
+    for m, (up, down) in enumerate(res["updown"]):
+      for direc, values in [("Up", up), ("Down", down)]:
+ 
+        h = nominals[i].Clone(f"Data_sf_pimu_combEns{m}{direc}_ch{i}")
+        h.SetDirectory(0)
+        for b in range(1, nbins + 1):
+          h.SetBinContent(b, values[start + b - 1])
+        ens_updown[i][var][f"Data_sf_pimu_combEns{m}{direc}"] = h
+ 
+    start += nbins
+# <<<<<<<<<< END INSERTED (pNN ensemble) <<<<<<<<<<
+
+
  
 #for every variable we plot, we get the total number of Hb and Mu events to get the Hb scale
 
@@ -2260,6 +2364,15 @@ for i in range(num_bins+1):
             histos_reshuffled[var][f"{chan}"] = histos[chan][key]
 
 
+
+  # >>>>>>>>>> INSERTED (pNN ensemble) >>>>>>>>>>
+  # pNN ensemble nuisances of this channel (unscaled, stackedPlot scales them like the comb)
+  if i in ens_updown:
+    for var in ens_updown[i]:
+      for key, h in ens_updown[i][var].items():
+        histos_reshuffled[var][key] = h.Clone()
+  # <<<<<<<<<< END INSERTED (pNN ensemble) <<<<<<<<<<
+
   scale_hb = hb_scale_massfit
 
   cards       = {var: [] for var in vars_base}
@@ -2280,292 +2393,6 @@ for i in range(num_bins+1):
       if "puUp"    in key: pu_sys     = True
       if "combUp"  in key: comb_sys   = True
   
- 
-    #TODO include modification for blinding here!
-
-    ##########################
-
-    #if var == "phiPi_m" and i == 0 and hammer_sys:
-  
-    #  answer = input("Skip ch0 and use it for yield estimation only (mass hammer systematics)? (y/n): ").strip().lower()
-    #  if answer == "y":
-    #    print("You chose yes!")
-  
-    #    modifyHammer = True
-    #    writeThisBin = False #ch0 here has only the purpose of re-defining hammer shapes, no datacard needed
-
-    #    #hammer
-    #    for s in sys_scalar:
-    #      for sig in ["DsTau","DsTau_blind","DsMu"]:  
-    #        for direc in ["Up", "Down"]:
-
-    #          massYields[ sig + "_" + s + direc] = histos_reshuffled[var][ sig + "_" + s + direc].Integral()/ histos_reshuffled[var][sig].Integral() 
-    #        
-    #        if ( ((massYields[ sig + "_" + s + "Up"] > 1.0 ) and (massYields[ sig + "_" + s + "Down"] > 1.0 )) or ((massYields[ sig + "_" + s + "Up"] < 1.0 ) and (massYields[ sig + "_" + s + "Down"] < 1.0 )) ):
-    #           print(f" ----- WARNING ----- \n Shapes of {sig} in direction {s} both pull in the same direction!")
-    #           print(f"Up: ", massYields[ sig + "_" + s + "Up"], "Down: ", massYields[ sig + "_" + s + "Down"])  
-
-    #           if (abs(massYields[ sig + "_" + s + "Up"] - 1.0 ) < 1e-3) and (abs(massYields[ sig + "_" + s + "Down"] - 1.0 ) < 1e-3): 
-    #             #no yield change effect, fix yield change to 1.0
-    #             massYields[ sig + "_" + s + "Up"] = 1.00001
-    #             massYields[ sig + "_" + s + "Down"] = 0.99999
-    #             print("====> Change it to: ") 
-    #             print(f"Up: ", massYields[ sig + "_" + s + "Up"], "Down: ", massYields[ sig + "_" + s + "Down"])  
- 
-    #    for s in sys_vector:          
-    #      for sig in ["DsStarTau","DsStarTau_blind","DsStarMu"]:  
-    #        for direc in ["Up", "Down"]:
-
-    #          massYields[ sig + "_" + s + direc] = histos_reshuffled[var][ sig + "_" + s + direc].Integral()/ histos_reshuffled[var][sig].Integral() 
-
-    #        if ( ((massYields[ sig + "_" + s + "Up"] > 1.0 ) and (massYields[ sig + "_" + s + "Down"] > 1.0 )) or ((massYields[ sig + "_" + s + "Up"] < 1.0 ) and (massYields[ sig + "_" + s + "Down"] < 1.0 )) ):
-    #           print(f" ----- WARNING ----- \n Shapes of {sig} in direction {s} both pull in the same direction!")
-    #           print(f"Up: ", massYields[ sig + "_" + s + "Up"], "Down: ", massYields[ sig + "_" + s + "Down"])  
- 
-    #           if (abs(massYields[ sig + "_" + s + "Up"] - 1.0 ) < 1e-3) and (abs(massYields[ sig + "_" + s + "Down"] - 1.0 ) < 1e-3): 
-    #             #no yield change effect, fix yield change to 1.0
-    #             massYields[ sig + "_" + s + "Up"] = 1.00001
-    #             massYields[ sig + "_" + s + "Down"] = 0.99999
-    #             print("====> Change it to: ") 
-    #             print(f"Up: ", massYields[ sig + "_" + s + "Up"], "Down: ", massYields[ sig + "_" + s + "Down"])  
- 
-    #  elif answer == "n":
-    #    print("You chose no!")
-    #  else:
-    #    print("Invalid input!")
- 
-    #if var == "phiPi_m" and i == 0 and bs_tau_sys:
-
-    #  answer = input("Skip ch0 and use it for yield estimation only (bsTau systematics)? (y/n): ").strip().lower()
-    #  if answer == "y":
-
-    #    print("You chose yes!")
-    #    modifyBsTau  = True
-    #    writeThisBin = False #ch0 here has only the purpose of re-defining hammer shapes, no datacard needed
- 
-    #    #lifetime
-    #    #for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb_bs_fd","Hb_bs_dc"]:  
-    #    for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb_bs_327","Hb_bs_337"]:  
-    #      for direc in ["Up", "Down"]:
-
-    #        massYields[ sig + "_" + "bsTau" + direc] = histos_reshuffled[var][ sig + "_" + "bsTau" + direc].Integral()/ histos_reshuffled[var][sig].Integral() 
-
-    #      if ( ((massYields[ sig + "_" + "bsTau" + "Up"] > 1.0 ) and (massYields[ sig + "_" + "bsTau" + "Down"] > 1.0 )) or ((massYields[ sig + "_" + "bsTau" + "Up"] < 1.0 ) and (massYields[ sig + "_" + "bsTau" + "Down"] < 1.0 )) ):
-    #         print(f" ----- WARNING ----- \n Shapes of {sig} in direction bsTau both pull in the same direction!")
-    #         print(f"Up: ", massYields[ sig + "_" + "bsTau" + "Up"], "Down: ", massYields[ sig + "_" + "bsTau" + "Down"])  
- 
-    #         if (abs(massYields[ sig + "_" + "bsTau" + "Up"] - 1.0 ) < 1e-3) and (abs(massYields[ sig + "_" + "bsTau" + "Down"] - 1.0 ) < 1e-3): 
-    #           #no yield change effect, fix yield change to 1.0
-    #           massYields[ sig + "_" + "bsTau" + "Up"] = 1.00001
-    #           massYields[ sig + "_" + "bsTau" + "Down"] = 0.99999
-    #           print("====> Change it to: ") 
-    #           print(f"Up: ", massYields[ sig + "_" + "bsTau" + "Up"], "Down: ", massYields[ sig + "_" + "bsTau" + "Down"])  
- 
-
-    #  elif answer == "n":
-    #    print("You chose no!")
-    #  else:
-    #    print("Invalid input!")
- 
-
-    #if var == "phiPi_m" and i == 0 and pu_sys:
-
-    #  answer = input("Skip ch0 and use it for yield estimation only (pu systematics)? (y/n): ").strip().lower()
-    #  if answer == "y":
-
-    #    print("You chose yes!")
-    #    modifyPU  = True
-    #    writeThisBin = False #ch0 here has only the purpose of re-defining hammer shapes, no datacard needed
- 
-    #    #lifetime
-    #    #for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb","Hb_bs_fd","Hb_bs_dc","Hb_bpm","Hb_b0","Hb_lambdab","Hb_others"]:  
-    #    for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb","Hb_bs_327","Hb_bs_337","Hb_b0_200","Hb_b0_210","Hb_b0_213","Hb_anything_else"]:  
-    #      #for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb","Hb_bs_327","Hb_bs_337","Hb_b0_200","Hb_b0_210","Hb_b0_213","Hb_anything_else", "Hb_same_mother"]:  
-    #      for direc in ["Up", "Down"]:
-
-    #        massYields[ sig + "_" + "pu" + direc] = histos_reshuffled[var][ sig + "_" + "pu" + direc].Integral()/ histos_reshuffled[var][sig].Integral() 
-
-    #      if ( ((massYields[ sig + "_" + "pu" + "Up"] > 1.0 ) and (massYields[ sig + "_" + "pu" + "Down"] > 1.0 )) or ((massYields[ sig + "_" + "pu" + "Up"] < 1.0 ) and (massYields[ sig + "_" + "pu" + "Down"] < 1.0 )) ):
-    #         print(f" ----- WARNING ----- \n Shapes of {sig} in direction pu both pull in the same direction!")
-    #         print(f"Up: ", massYields[ sig + "_" + "pu" + "Up"], "Down: ", massYields[ sig + "_" + "pu" + "Down"])  
-
-    #         if (abs(massYields[ sig + "_" + "pu" + "Up"] - 1.0 ) < 1e-3) and (abs(massYields[ sig + "_" + "pu" + "Down"] - 1.0 ) < 1e-3): 
-    #           #no yield change effect, fix yield change to 1.0
-    #           massYields[ sig + "_" + "pu" + "Up"] = 1.00001
-    #           massYields[ sig + "_" + "pu" + "Down"] = 0.99999
-    #           print("====> Change it to: ")                                                                      
-    #           print(f"Up: ", massYields[ sig + "_" + "pu" + "Up"], "Down: ", massYields[ sig + "_" + "pu" + "Down"])   
-    #  
-    #  elif answer == "n":
-    #    print("You chose no!")
-    #  else:
-    #    print("Invalid input!")
-
-
-    #if var == "phiPi_m" and i == 0 and bs_kin_sys:
-
-    #  answer = input("Skip ch0 and use it for yield estimation only (bs kin systematics)? (y/n): ").strip().lower()
-    #  if answer == "y":
-
-    #    print("You chose yes!")
-    #    modifyBsKin  = True
-    #    writeThisBin = False #ch0 here has only the purpose of re-defining hammer shapes, no datacard needed
- 
-    #    #lifetime
-    #    #for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb_bs_fd","Hb_bs_dc"]:  
-    #    for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb_bs_327","Hb_bs_337"]:  
-    #      for direc in ["Up", "Down"]:
-
-    #        massYields[ sig + "_" + "bsKin" + direc] = histos_reshuffled[var][ sig + "_" + "bsKin" + direc].Integral()/ histos_reshuffled[var][sig].Integral() 
-
-    #      if ( ((massYields[ sig + "_" + "bsKin" + "Up"] > 1.0 ) and (massYields[ sig + "_" + "bsKin" + "Down"] > 1.0 )) or ((massYields[ sig + "_" + "bsKin" + "Up"] < 1.0 ) and (massYields[ sig + "_" + "bsKin" + "Down"] < 1.0 )) ):
-    #         print(f" ----- WARNING ----- \n Shapes of {sig} in direction bsKin both bsKinll in the same direction!")
-    #         print(f"Up: ", massYields[ sig + "_" + "bsKin" + "Up"], "Down: ", massYields[ sig + "_" + "bsKin" + "Down"])  
-
-    #         if (abs(massYields[ sig + "_" + "bsKin" + "Up"] - 1.0 ) < 1e-3) and (abs(massYields[ sig + "_" + "bsKin" + "Down"] - 1.0 ) < 1e-3): 
-    #           #no yield change effect, fix yield change to 1.0
-    #           massYields[ sig + "_" + "bsKin" + "Up"] = 1.00001
-    #           massYields[ sig + "_" + "bsKin" + "Down"] = 0.99999
-    #           print("====> Change it to: ")                                                                      
-    #           print(f"Up: ", massYields[ sig + "_" + "bsKin" + "Up"], "Down: ", massYields[ sig + "_" + "bsKin" + "Down"])   
-    #  
-    #  elif answer == "n":
-    #    print("You chose no!")
-    #  else:
-    #    print("Invalid input!")
-
-
-
-
-    #if var == "phiPi_m" and i == 0 and comb_sys:
-
-    #  answer = input("Skip ch0 and use it for yield estimation only (pu systematics)? (y/n): ").strip().lower()
-    #  if answer == "y":
-
-    #    print("You chose yes!")
-    #    modifyComb  = True
-    #    writeThisBin = False #ch0 here has only the purpose of re-defining hammer shapes, no datacard needed
- 
-    #    #lifetime
-    #    for direc in ["Up", "Down"]:
-    #      massYields["Data_sf_pimu_"      + "comb" + direc] = histos_reshuffled[var]["Data_sf_pimu_"      + "comb" + direc].Integral()/ histos_reshuffled[var]["Data_sf_pimu"].Integral() 
-
-    #    if ( ((massYields[ "Data_sf_pimu" + "_" + "comb" + "Up"] > 1.0 ) and (massYields[ "Data_sf_pimu" + "_" + "comb" + "Down"] > 1.0 )) or ((massYields[ "Data_sf_pimu" + "_" + "comb" + "Up"] < 1.0 ) and (massYields[ "Data_sf_pimu" + "_" + "comb" + "Down"] < 1.0 )) ):
-    #       print(f" ----- WARNING ----- \n Shapes of Data_sf_pimu in direction comb both combll in the same direction!")
-    #       print(f"Up: ", massYields[ "Data_sf_pimu" + "_" + "comb" + "Up"], "Down: ", massYields[ "Data_sf_pimu" + "_" + "comb" + "Down"])  
-
-    #       if (abs(massYields[ "Data_sf_pimu" + "_" + "comb" + "Up"] - 1.0 ) < 1e-3) and (abs(massYields[ "Data_sf_pimu" + "_" + "comb" + "Down"] - 1.0 ) < 1e-3): 
-    #         #no yield change effect, fix yield change to 1.0
-    #         massYields[ "Data_sf_pimu" + "_" + "comb" + "Up"] = 1.00001
-    #         massYields[ "Data_sf_pimu" + "_" + "comb" + "Down"] = 0.99999
-    #         print("====> Change it to: ") 
-    #         print(f"Up: ", massYields[ "Data_sf_pimu" + "_" + "comb" + "Up"], "Down: ", massYields[ "Data_sf_pimu" + "_" + "comb" + "Down"])  
-
- 
-    #  elif answer == "n":
-    #    print("You chose no!")
-    #  else:
-    #    print("Invalid input!")
-
-
-
-    ###########################
-    ##if var == "phiPi_m" and i == 1 and hammer_sys and modifyHammer:
-    #if i > 0 and hammer_sys and modifyHammer:
- 
-    #    print("====> Redefining hammer uncert. shape templates") 
-    #    for s in sys_scalar:
-    #      for direc in ["Up", "Down"]:
-    #        for sig in ["DsTau","DsTau_blind","DsMu"]:  
- 
-    #          clone       = histos_reshuffled[var][sig + "_" + s + direc].Clone()
-    #          clone_int   = clone.Integral() 
-    #          central_int = histos_reshuffled[var][sig ].Integral()
-
-    #          if clone_int > 0.0: 
-    #            clone.Scale( massYields[ sig + "_" + s + direc] * central_int / clone_int) 
-    #          histos_reshuffled[var] [ sig + "_" + s + direc] = clone 
-  
-  
-    #    for s in sys_vector:                                            
-    #      for direc in ["Up", "Down"]:                                  
-    #        for sig in ["DsStarTau","DsStarTau_blind","DsStarMu"]:  
- 
-    #          clone       = histos_reshuffled[var][sig + "_" + s + direc].Clone()
-    #          clone_int   = clone.Integral() 
-    #          central_int = histos_reshuffled[var][sig ].Integral()
-
-    #          if clone_int > 0.0: 
-    #            clone.Scale( massYields[ sig + "_" + s + direc] * central_int / clone_int) 
-    #          histos_reshuffled[var] [ sig + "_" + s + direc] = clone 
-  
-
-    ##if var == "phiPi_m" and i == 1 and bsTau_sys and modifyBsTau:
-    #if i > 0 and bs_tau_sys and modifyBsTau:
-    #    print("====> Redefining bsTau uncert. shape templates") 
-    #    for direc in ["Up", "Down"]:                                  
-    #      #for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu", "Hb_bs_fd","Hb_bs_dc"]:  
-    #      for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu", "Hb_bs_327","Hb_bs_337"]:  
-
-
-    #        clone       = histos_reshuffled[var][sig + "_" + "bsTau" + direc].Clone()
-    #        clone_int   = clone.Integral() 
-    #        central_int = histos_reshuffled[var][sig ].Integral()
- 
-    #        if clone_int > 0.0: 
-    #          clone.Scale( massYields[ sig + "_" + "bsTau" + direc] * central_int / clone_int) 
-    #        histos_reshuffled[var] [ sig + "_" + "bsTau" + direc] = clone 
-
- 
-    ##if var == "phiPi_m" and i == 1 and pu_sys and modifyPU:
-    #if i > 0 and pu_sys and modifyPU:
-    #    print("====> Redefining pu uncert. shape templates") 
-    #    for direc in ["Up", "Down"]:                                  
-    #      #for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb","Hb_bs_fd","Hb_bs_dc","Hb_bpm","Hb_b0","Hb_lambdab","Hb_others"]:  
-    #      for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb","Hb_bs_327","Hb_bs_337","Hb_b0_200","Hb_b0_210","Hb_b0_213","Hb_anything_else"]:  
-    #        #for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb","Hb_bs_327","Hb_bs_337","Hb_b0_200","Hb_b0_210","Hb_b0_213","Hb_anything_else", "Hb_same_mother"]:  
- 
- 
-    #        clone       = histos_reshuffled[var][sig + "_" + "pu" + direc].Clone()
-    #        clone_int   = clone.Integral() 
-    #        central_int = histos_reshuffled[var][sig ].Integral()
-
-    #        if clone_int > 0.0: 
-    #          clone.Scale( massYields[ sig + "_" + "pu" + direc] * central_int / clone_int) 
-    #        histos_reshuffled[var] [ sig + "_" + "pu" + direc] = clone 
-
-    #if i > 0 and bs_kin_sys and modifyBsKin:
-    #    print("====> Redefining bs kin uncert. shape templates") 
-    #    for direc in ["Up", "Down"]:                                  
-    #      #for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb_bs_fd","Hb_bs_dc"]:  
-    #      for sig in ["DsTau", "DsTau_blind", "DsMu", "DsStarTau","DsStarTau_blind","DsStarMu","Hb_bs_327","Hb_bs_337"]:  
- 
-    #        clone       = histos_reshuffled[var][sig + "_" + "bsKin" + direc].Clone()
-    #        clone_int   = clone.Integral() 
-    #        central_int = histos_reshuffled[var][sig ].Integral()
- 
-    #        if clone_int > 0.0: 
-    #          clone.Scale( massYields[ sig + "_" + "bsKin" + direc] * central_int / clone_int) 
-    #        histos_reshuffled[var] [ sig + "_" + "bsKin" + direc] = clone 
-
-
-    ##if i > 0 and combSys and modifyComb:
-    #pdb.set_trace()
-    ##if i > 0 and comb_sys and modifyComb:
-
-    ##    print("====> Redefining comb uncert. shape templates") 
-    ##    for direc in ["Up", "Down"]:                                  
-
-    ##      sig = "Data_sf_pimu" 
-    ##      clone       = histos_reshuffled[var][sig + "_" + "comb" + direc].Clone()
-    ##      clone_int   = clone.Integral() 
-    ##      central_int = histos_reshuffled[var][sig ].Integral()
- 
-    ##      if clone_int > 0.0: 
-    ##        clone.Scale( massYields[ sig + "_" + "comb" + direc] * central_int / clone_int) 
-    ##      histos_reshuffled[var] [ sig + "_" + "comb" + direc] = clone 
-
-
  
     #create root file for every variable which holds shapes
     shapes_name = f"/{var}_shapes_ch{i}.root"
