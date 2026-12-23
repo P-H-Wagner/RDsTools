@@ -1,0 +1,103 @@
+#imax    1 number of bins
+jmax    10 number of processes minus 1
+kmax    * number of nuisance parameters
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+shapes * chHOOK_REGION /work/pahwagne/RDsTools/fit/shapes_binned/HOOK_DATETIME/HOOK_BLIND/HOOK_VAR_shapes_chHOOK_REGION.root $PROCESS_$CHANNEL $PROCESS_$SYSTEMATIC_$CHANNEL
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+bin                       chHOOK_REGION 
+observation               HOOK_DATA_RATE           
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+bin                                       chHOOK_REGION         chHOOK_REGION         chHOOK_REGION         chHOOK_REGION         chHOOK_REGION         chHOOK_REGION         chHOOK_REGION         chHOOK_REGION         chHOOK_REGION         chHOOK_REGION           chHOOK_REGION   
+#process                                   dsMu                  dsTau                 dsStarMu              dsStarTau             hb_bs_fd              hb_bs_dc              hb_bpm                hb_b0                 hb_lambdab            hb_others               comb
+process                                   dsMu                  dsTau                 dsStarMu              dsStarTau             hb_bs_327             hb_bs_337             hb_b0_200             hb_b0_210             hb_b0_213             hb_anything_else        comb
+process                                   1                     0                     2                     -1                    3                     4                     5                     6                     7                     8                       9 
+rate                                      HOOK_RATES                                                                                                                                                                                                                   
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+e1Bcl                            shape    1.0                   1.0                   -                     -                     -                     -                     -                     -                     -                     -                       -                     
+e2Bcl                            shape    1.0                   1.0                   -                     -                     -                     -                     -                     -                     -                     -                       -                     
+e3Bcl                            shape    1.0                   1.0                   -                     -                     -                     -                     -                     -                     -                     -                       -                     
+e4Bcl                            shape    1.0                   1.0                   -                     -                     -                     -                     -                     -                     -                     -                       -                     
+e5Bcl                            shape    1.0                   1.0                   -                     -                     -                     -                     -                     -                     -                     -                       -                     
+e6Bcl                            shape    1.0                   1.0                   -                     -                     -                     -                     -                     -                     -                     -                       -                     
+#                                                                                                                                                                                                                                                                                             
+e1Bgl                            shape    -                     -                     1.0                   1.0                   -                     -                     -                     -                     -                     -                       -                     
+e2Bgl                            shape    -                     -                     1.0                   1.0                   -                     -                     -                     -                     -                     -                       -                     
+e3Bgl                            shape    -                     -                     1.0                   1.0                   -                     -                     -                     -                     -                     -                       -                     
+e4Bgl                            shape    -                     -                     1.0                   1.0                   -                     -                     -                     -                     -                     -                       -                     
+e5Bgl                            shape    -                     -                     1.0                   1.0                   -                     -                     -                     -                     -                     -                       -                     
+e6Bgl                            shape    -                     -                     1.0                   1.0                   -                     -                     -                     -                     -                     -                       -                     
+e7Bgl                            shape    -                     -                     1.0                   1.0                   -                     -                     -                     -                     -                     -                       -                     
+e8Bgl                            shape    -                     -                     1.0                   1.0                   -                     -                     -                     -                     -                     -                       -                     
+e9Bgl                            shape    -                     -                     1.0                   1.0                   -                     -                     -                     -                     -                     -                       -                     
+e10Bgl                           shape    -                     -                     1.0                   1.0                   -                     -                     -                     -                     -                     -                       -                     
+#                                                                                                                                                                                                                                                                     
+combEns0                        shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns1                        shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns2                        shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns3                        shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns4                        shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns5                        shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns6                        shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns7                        shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns8                        shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns9                        shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns10                       shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns11                       shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns12                       shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns13                       shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns14                       shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns15                       shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns16                       shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns17                       shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+combEns18                       shape    -                     -                     -                     -                     -                     -                     -                     -                     -                     -                       1.0                     
+#                                                                                                                                                                                                                                                                     
+b0_200_yield                     lnN      -                     -                     -                     -                     -                     -                     1.1                  -                     -                     -                        -                     
+b0_210_yield                     lnN      -                     -                     -                     -                     -                     -                     -                     1.1                  -                     -                        -                     
+b0_213_yield                     lnN      -                     -                     -                     -                     -                     -                     -                     -                     1.10                 -                        -                     
+other_yield                      lnN      -                     -                     -                     -                     -                     -                     -                     -                     -                    1.10                     -
+fd_share_yield                   lnN      -                     -                     -                     -                     2.0                   -                     -                     -                     -                    -                        -
+#
+bsTau                            shape      1.0                  1.0                  1.0                  1.0                  1.0                  1.0                  -                     -                     -                     -                       -
+bsKin                            shape      1.0                  1.0                  1.0                  1.0                  1.0                  1.0                  -                     -                     -                     -                       -
+pu                               lnN      0.98/1.04             0.98/1.04             0.98/1.04             0.98/1.04             0.98/1.04             0.98/1.04             0.98/1.04             0.98/1.04             0.98/1.04             0.98/1.04               - 
+triggerSF                        lnN      1.01                  1.01                  1.01                  1.01                  1.01                  1.01                  1.01                  1.01                  1.01                  1.01                    - 
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+r_b    rateParam chHOOK_REGION dsMu          1
+r_b    rateParam chHOOK_REGION dsTau         1
+r_b    rateParam chHOOK_REGION dsStarMu      1
+r_b    rateParam chHOOK_REGION dsStarTau     1
+
+r_hb    rateParam chHOOK_REGION hb_bs_327          1  
+r_hb    rateParam chHOOK_REGION hb_bs_337          1  
+r_hb    rateParam chHOOK_REGION hb_b0_200          1  
+r_hb    rateParam chHOOK_REGION hb_b0_210          1  
+r_hb    rateParam chHOOK_REGION hb_b0_213          1  
+r_hb    rateParam chHOOK_REGION hb_anything_else   1  
+
+r_fd rateParam chHOOK_REGION hb_bs_327 1 [0,10]
+r_fd rateParam chHOOK_REGION hb_bs_337 1 [0,10]
+
+r_comb rateParam chHOOK_REGION comb 1
+
+fst rateParam chHOOK_REGION dsStarMu  1 [0,5]
+fst rateParam chHOOK_REGION dsStarTau 1 [0,5]
+
+#OLD
+#alpha  param 1 0.20 [0,5]
+#r_hb    rateParam chHOOK_REGION hb_bs_327           (@0*@1) r_b,alpha 
+#r_hb    rateParam chHOOK_REGION hb_bs_337           (@0*@1) r_b,alpha 
+#r_hb    rateParam chHOOK_REGION hb_b0_200           (@0*@1) r_b,alpha 
+#r_hb    rateParam chHOOK_REGION hb_b0_210           (@0*@1) r_b,alpha 
+#r_hb    rateParam chHOOK_REGION hb_b0_213           (@0*@1) r_b,alpha 
+#r_hb    rateParam chHOOK_REGION hb_anything_else    (@0*@1) r_b,alpha 
+#dsYield                          lnN      1.1                  1.1                  -                     -                     -                     -                     -                     -                     -                     -                         -                    
+#dsStarYield                      lnN      -                     -                     1.1                  1.1                  -                     -                     -                     -                     -                     -                          -                   
+#                                                                                                                                                                                                                                                                      
+#bs_327_yield                     lnN      -                     -                     -                     -                     1.2                  -                     -                     -                     -                     -                        -                     
+#bs_337_yield                     lnN      -                     -                     -                     -                     -                     1.2                  -                     -                     -                     -                        -                     
+
+
+#bsTau                            lnN      1.01                  1.01                  1.01                  1.01                  1.01                  1.01                  -                     -                     -                     -                       -
+#bsKin                            lnN      1.01                  1.01                  1.01                  1.01                  1.01                  1.01                  -                     -                     -                     -                       -
+
+
